@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>外卖管理后台</title>
+	<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+	<style>
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; }
+		.layout { display: flex; height: 100vh; }
+		.sidebar { width: 220px; background: #2c3e50; color: #ecf0f1; display: flex; flex-direction: column; }
+		.sidebar-logo { padding: 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid #34495e; }
+		.sidebar-nav { flex: 1; padding: 16px 0; }
+		.nav-item { padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: background .2s; }
+		.nav-item:hover { background: #34495e; }
+		.nav-item.active { background: #3498db; }
+		.main { flex: 1; display: flex; flex-direction: column; background: #f5f6fa; overflow: hidden; }
+		.header { height: 56px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+		.toolbar { background: #fff; padding: 16px 20px; margin-bottom: 16px; border-radius: 4px; display: flex; flex-wrap: wrap; gap: 12px; }
+		.btn { padding: 8px 16px; border: 1px solid #dcdfe6; background: #fff; border-radius: 4px; cursor: pointer; }
+		.btn:hover:not(.btn-primary) { color: #409eff; border-color: #409eff; }
+		.btn-primary { background: #409eff; color: #fff; border-color: #409eff; }
+		.btn-primary:hover { color: #fff; background: #66b1ff; border-color: #66b1ff; }
+		.table-wrap { background: #fff; border-radius: 4px; overflow: hidden; }
+		table { width: 100%; border-collapse: collapse; }
+		th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #ebeef5; }
+		th { background: #fafafa; font-weight: 500; }
+		.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); }
+		.login-box { background: #fff; padding: 40px; border-radius: 8px; width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,.15); }
+		.login-box h2 { text-align: center; margin-bottom: 24px; }
+		.form-item { margin-bottom: 16px; display: flex; align-items: center; }
+		.form-item label { width: 100px; }
+		.form-item input { flex: 1; padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 4px; }
+		.goods-img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+		.upload-box { width: 120px; height: 120px; border: 1px dashed #dcdfe6; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fafafa; color: #909399; font-size: 12px; }
+		.upload-box:hover { border-color: #409eff; color: #409eff; }
+		.upload-preview { width: 120px; height: 120px; border-radius: 8px; object-fit: cover; position: relative; }
+		.upload-item { position: relative; display: inline-block; margin-right: 12px; margin-bottom: 12px; }
+		.upload-item .del-img { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; background: rgba(0,0,0,.5); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; }
+		.form-item-upload { margin-bottom: 16px; display: flex; align-items: flex-start; }
+		.form-item-upload label { width: 100px; padding-top: 8px; }
+		.form-item-upload .upload-wrap { flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+		.modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(4px); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+		.modal-box.recharge-modal { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; overflow: hidden; box-shadow: 0 24px 48px rgba(15,23,42,.18); border: 1px solid rgba(0,0,0,.06); }
+		.recharge-modal-head { padding: 20px 20px 14px; background: linear-gradient(135deg, #ff6b35 0%, #ff8c42 50%, #ffb347 100%); color: #fff; }
+		.recharge-modal-head h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; letter-spacing: .5px; }
+		.recharge-modal-head .modal-hint { margin: 0; font-size: 12px; opacity: .92; line-height: 1.5; word-break: break-all; }
+		.recharge-modal-body { padding: 18px 18px 6px; }
+		.recharge-section { background: #f8fafc; border-radius: 12px; padding: 14px 14px 12px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+		.recharge-section-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: none; letter-spacing: .3px; margin-bottom: 10px; }
+		.recharge-amount-display { font-size: 28px; font-weight: 700; color: #0f172a; margin-bottom: 10px; letter-spacing: .5px; }
+		.recharge-amount-display span { color: #ea580c; }
+		.recharge-amount-input { width: 100%; padding: 11px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 16px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+		.recharge-amount-input:focus { outline: none; border-color: #fb923c; box-shadow: 0 0 0 3px rgba(251,146,60,.2); }
+		.amount-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+		.amount-chips button { padding: 10px 4px; border: 1px solid #e2e8f0; background: #fff; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: #475569; transition: all .15s; }
+		.amount-chips button:hover { border-color: #fb923c; color: #ea580c; background: #fff7ed; }
+		.amount-chips button.is-active { border-color: #ea580c; background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%); color: #c2410c; box-shadow: 0 1px 3px rgba(234,88,12,.15); }
+		.mode-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.mode-chips button { white-space: nowrap; }
+		.recharge-inline-row { display: flex; align-items: center; gap: 10px; }
+		.recharge-inline-row label { width: 94px; color: #64748b; font-size: 13px; flex: 0 0 auto; }
+		.recharge-inline-row input { flex: 1; min-width: 0; }
+		.contact-inline-row { display: flex; gap: 10px; }
+		.contact-inline-row .form-item { flex: 1; margin-bottom: 0; }
+		.contact-inline-row .form-item label { width: 56px; }
+		.datetime-wrap { position: relative; }
+		.datetime-wrap input[type="datetime-local"] { width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 15px; background: #fff; min-height: 46px; color: #0f172a; }
+		.datetime-wrap input[type="datetime-local"]:focus { outline: none; border-color: #fb923c; box-shadow: 0 0 0 3px rgba(251,146,60,.2); }
+		.recharge-tip { font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.45; }
+		.modal-actions { display: flex; justify-content: stretch; gap: 10px; padding: 14px 18px 18px; background: #fff; border-top: 1px solid #f1f5f9; }
+		.modal-actions .btn { flex: 1; min-width: 0; padding: 12px 16px; border-radius: 10px; font-size: 15px; font-weight: 500; }
+		.modal-actions .btn-primary { box-shadow: 0 4px 12px rgba(59,130,246,.35); }
+		@media (max-width: 420px) {
+			.amount-chips { grid-template-columns: repeat(3, 1fr); }
+		}
+		/* 店铺 · 支付方式 */
+		.form-item-pay { align-items: flex-start; }
+		.form-item-pay > label { padding-top: 12px; }
+		.pay-method-panel { flex: 1; min-width: 0; max-width: 520px; }
+		.pay-method-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+		@media (max-width: 560px) {
+			.pay-method-cards { grid-template-columns: 1fr; }
+		}
+		.pay-method-card {
+			position: relative;
+			margin: 0;
+			padding: 16px 14px 14px 46px;
+			border: 2px solid #e4e7ed;
+			border-radius: 10px;
+			background: #fafafa;
+			cursor: pointer;
+			text-align: left;
+			font: inherit;
+			transition: border-color .2s, box-shadow .2s, background .2s, transform .15s;
+		}
+		.pay-method-card:hover { border-color: #b3d8ff; background: #f0f9ff; }
+		.pay-method-card:active { transform: scale(0.98); }
+		.pay-method-card.active {
+			border-color: #409eff;
+			background: linear-gradient(165deg, #ecf5ff 0%, #fff 55%);
+			box-shadow: 0 2px 12px rgba(64, 158, 255, .14);
+		}
+		.pay-method-card .pay-method-check {
+			position: absolute;
+			left: 14px;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 22px;
+			height: 22px;
+			border-radius: 6px;
+			border: 2px solid #dcdfe6;
+			background: #fff;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 13px;
+			font-weight: 700;
+			color: transparent;
+			transition: border-color .2s, background .2s, color .2s;
+		}
+		.pay-method-card.active .pay-method-check {
+			border-color: #409eff;
+			background: #409eff;
+			color: #fff;
+		}
+		.pay-method-card .pay-method-title { display: block; font-size: 15px; font-weight: 600; color: #303133; margin-bottom: 6px; }
+		.pay-method-card .pay-method-desc { display: block; font-size: 12px; color: #909399; line-height: 1.45; }
+		.pay-method-hint {
+			margin-top: 14px;
+			padding: 10px 14px;
+			font-size: 12px;
+			color: #606266;
+			line-height: 1.55;
+			background: #f4f4f5;
+			border-radius: 8px;
+			border-left: 4px solid #409eff;
+		}
+		.store-pay-col { font-size: 13px; color: #303133; }
+		.user-bind-tip {
+			margin-bottom: 12px;
+			padding: 10px 14px;
+			font-size: 12px;
+			color: #606266;
+			line-height: 1.6;
+			background: #f4f4f5;
+			border-left: 4px solid #67c23a;
+			border-radius: 6px;
+		}
+		.user-filter-row {
+			background: #fff;
+			padding: 12px 16px;
+			margin-bottom: 12px;
+			border-radius: 4px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 10px;
+		}
+		.user-filter-row label { font-size: 12px; color: #909399; white-space: nowrap; }
+		.batch-recharge-report-scroll { max-height: min(52vh, 440px); overflow-y: auto; border: 1px solid #ebeef5; border-radius: 8px; padding: 12px 14px; background: #fafafa; margin-top: 10px; }
+		.batch-recharge-report-scroll h4 { font-size: 13px; color: #606266; margin: 0 0 8px; }
+		.batch-recharge-report-scroll ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; color: #303133; }
+		.batch-recharge-report-scroll li { margin-bottom: 10px; word-break: break-all; }
+		.batch-recharge-report-scroll .ok-section { margin-bottom: 16px; }
+		.finance-summary-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 12px;
+			margin-bottom: 14px;
+		}
+		.fin-card {
+			flex: 1;
+			min-width: 140px;
+			background: #f8fafc;
+			border: 1px solid #e2e8f0;
+			border-radius: 10px;
+			padding: 12px 14px;
+		}
+		.fin-card .fin-k { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+		.fin-card .fin-v { font-size: 20px; font-weight: 700; color: #0f172a; letter-spacing: 0.3px; }
+		.fin-card .fin-v em { font-style: normal; color: #ea580c; }
+		.fin-hint { font-size: 12px; color: #94a3b8; line-height: 1.5; margin-bottom: 10px; }
+		.order-cb-col { width: 44px; text-align: center; vertical-align: middle; }
+		.order-cb-col input { cursor: pointer; width: 16px; height: 16px; }
+		.user-filter-row input,
+		.user-filter-row select {
+			min-width: 100px;
+			max-width: 200px;
+			padding: 6px 10px;
+			border: 1px solid #dcdfe6;
+			border-radius: 4px;
+			font-size: 13px;
+			background: #fff;
+		}
+		.admin-pagination-footer {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 12px 18px;
+			padding: 12px 16px;
+			margin-top: 0;
+			background: #fff;
+			border-radius: 0 0 4px 4px;
+			border-top: 1px solid #ebeef5;
+			font-size: 13px;
+			color: #606266;
+		}
+		.admin-pagination-footer .summary-strong { color: #303133; font-weight: 600; }
+		.user-page-fin-bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 8px 14px;
+			padding: 10px 14px;
+			margin-top: 0;
+			background: #f8fafc;
+			border: 1px solid #ebeef5;
+			border-bottom: none;
+			border-radius: 4px 4px 0 0;
+			font-size: 13px;
+			color: #606266;
+		}
+		.user-page-fin-bar .user-page-fin-title { font-weight: 600; color: #303133; }
+		.user-page-fin-bar .fin-sum-amt { color: #0f172a; font-weight: 600; }
+		.user-page-fin-bar .sep { color: #c0c4cc; user-select: none; }
+		.admin-pagination-footer select {
+			padding: 4px 10px;
+			border: 1px solid #dcdfe6;
+			border-radius: 4px;
+			font-size: 13px;
+			background: #fff;
+		}
+		.bind-modal-box {
+			background: #fff;
+			border-radius: 12px;
+			width: 100%;
+			max-width: 520px;
+			box-shadow: 0 20px 50px rgba(0,0,0,.2);
+			overflow: hidden;
+		}
+		.bind-modal-head {
+			padding: 16px 18px;
+			border-bottom: 1px solid #ebeef5;
+			background: #fafafa;
+		}
+		.bind-modal-title { font-size: 16px; font-weight: 600; color: #303133; }
+		.bind-modal-subtitle { margin-top: 6px; font-size: 12px; color: #909399; }
+		.bind-modal-body { padding: 18px; }
+		.bind-form-row { margin-bottom: 14px; }
+		.bind-form-row:last-child { margin-bottom: 0; }
+		.bind-form-row label { display: block; margin-bottom: 6px; font-size: 13px; color: #606266; }
+		.bind-store-select {
+			width: 100%;
+			padding: 10px 12px;
+			border: 1px solid #dcdfe6;
+			border-radius: 6px;
+			font-size: 14px;
+			background: #fff;
+			color: #303133;
+		}
+		.bind-store-select:focus {
+			outline: none;
+			border-color: #409eff;
+			box-shadow: 0 0 0 2px rgba(64,158,255,.15);
+		}
+		.bind-help-text {
+			font-size: 12px;
+			color: #909399;
+			line-height: 1.6;
+		}
+		.company-form-tip {
+			margin-top: 6px;
+			font-size: 12px;
+			color: #909399;
+			line-height: 1.6;
+		}
+		.company-input {
+			width: 100%;
+			padding: 10px 12px;
+			border: 1px solid #dcdfe6;
+			border-radius: 6px;
+			font-size: 14px;
+			background: #fff;
+			color: #303133;
+		}
+		.company-input:focus {
+			outline: none;
+			border-color: #409eff;
+			box-shadow: 0 0 0 2px rgba(64,158,255,.15);
+		}
+		.switch-row {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+		.switch-btn {
+			position: relative;
+			width: 52px;
+			height: 30px;
+			border: 0;
+			border-radius: 15px;
+			cursor: pointer;
+			background: #dcdfe6;
+			transition: background .2s;
+		}
+		.switch-btn::after {
+			content: '';
+			position: absolute;
+			left: 3px;
+			top: 3px;
+			width: 24px;
+			height: 24px;
+			border-radius: 50%;
+			background: #fff;
+			box-shadow: 0 1px 4px rgba(0,0,0,.2);
+			transition: transform .2s;
+		}
+		.switch-btn.active {
+			background: #67c23a;
+		}
+		.switch-btn.active::after {
+			transform: translateX(22px);
+		}
+		.switch-text {
+			font-size: 13px;
+			color: #606266;
+		}
+		/* 首页数据看板 */
+		.dash-wrap { display: flex; flex-direction: column; gap: 16px; }
+		.dash-toolbar {
+			background: #fff;
+			padding: 16px 20px;
+			border-radius: 8px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 14px;
+			box-shadow: 0 1px 4px rgba(0,0,0,.06);
+		}
+		.dash-toolbar label { font-size: 13px; color: #606266; margin-right: 6px; }
+		.dash-toolbar select, .dash-toolbar input[type="month"] {
+			padding: 8px 12px;
+			border: 1px solid #dcdfe6;
+			border-radius: 6px;
+			font-size: 14px;
+			min-width: 160px;
+		}
+		.dash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+		.dash-card {
+			background: linear-gradient(145deg, #fff 0%, #f8fafc 100%);
+			border-radius: 10px;
+			padding: 18px 16px;
+			border: 1px solid #ebeef5;
+			box-shadow: 0 2px 8px rgba(0,0,0,.04);
+		}
+		.dash-card .k { font-size: 12px; color: #909399; margin-bottom: 8px; }
+		.dash-card .v { font-size: 26px; font-weight: 700; color: #303133; letter-spacing: .5px; }
+		.dash-card .v small { font-size: 14px; font-weight: 500; color: #909399; margin-left: 4px; }
+		.dash-charts { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; }
+		@media (max-width: 1100px) {
+			.dash-charts { grid-template-columns: 1fr; }
+		}
+		.dash-panel {
+			background: #fff;
+			border-radius: 8px;
+			padding: 16px 18px 8px;
+			border: 1px solid #ebeef5;
+			box-shadow: 0 1px 4px rgba(0,0,0,.06);
+		}
+		.dash-panel h4 { margin: 0 0 12px; font-size: 15px; color: #303133; font-weight: 600; }
+		.dash-panel canvas { max-height: 280px; }
+		.dash-hint { font-size: 12px; color: #909399; margin-top: 8px; line-height: 1.5; }
+	</style>
+</head>
+<body>
+	<div id="app">
+		<div v-if="!loggedIn" class="login-wrap">
+			<div class="login-box">
+				<h2>外卖管理后台</h2>
+				<div class="form-item"><label>账号</label><input v-model="loginForm.username" placeholder="请输入账号" /></div>
+				<div class="form-item"><label>密码</label><input v-model="loginForm.password" type="password" placeholder="请输入密码" /></div>
+				<div v-if="loginErr" style="color:#f56c6c;font-size:12px;margin:8px 0">{{ loginErr }}</div>
+				<button class="btn btn-primary" style="width:100%;margin-top:16px" @click="doLogin">登录</button>
+			</div>
+		</div>
+		<div v-else class="layout">
+			<aside class="sidebar">
+				<div class="sidebar-logo">外卖管理后台</div>
+				<nav class="sidebar-nav">
+					<div v-for="m in menus" :key="m.id" class="nav-item" :class="{active:view===m.id}" @click="view=m.id"><span>{{ m.icon }}</span><span>{{ m.name }}</span></div>
+				</nav>
+			</aside>
+			<main class="main">
+				<header class="header">
+					<span>{{ view==='store-edit' ? (editingStore?.id ? '编辑店铺' : '新增店铺') : view==='goods-edit' ? (editingGoods?.id ? '编辑商品' : '新增商品') : (menus.find(m=>m.id===view)?.name || '主页') }}</span>
+					<div><span style="margin-right:12px">{{ adminUser }}</span><button class="btn" @click="logout">退出</button></div>
+				</header>
+				<div class="content" style="flex:1;overflow:auto;padding:20px">
+					<template v-if="view==='home'">
+						<div class="dash-wrap">
+							<div class="dash-toolbar">
+								<div>
+									<label>店铺</label>
+									<select v-model="dashboardStoreId" @change="loadDashboard">
+										<option value="">全部门店</option>
+										<option v-for="s in stores" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
+									</select>
+								</div>
+								<div>
+									<label>统计月份</label>
+									<input type="month" v-model="dashboardYearMonth" @change="loadDashboard" />
+								</div>
+								<button type="button" class="btn btn-primary" @click="loadDashboard" :disabled="dashboardLoading">{{ dashboardLoading ? '加载中…' : '刷新数据' }}</button>
+							</div>
+							<div v-if="dashboardStats" class="dash-cards">
+								<div class="dash-card">
+									<div class="k">本月营业额（已支付）</div>
+									<div class="v">¥{{ dashboardStats.summary.revenue }}<small>元</small></div>
+								</div>
+								<div class="dash-card">
+									<div class="k">本月有效订单</div>
+									<div class="v">{{ dashboardStats.summary.orderCount }}<small>单</small></div>
+								</div>
+								<div class="dash-card">
+									<div class="k">客单价（估算）</div>
+									<div class="v">¥{{ dashboardStats.summary.avgOrderAmount }}</div>
+								</div>
+								<div class="dash-card">
+									<div class="k">本月待支付单</div>
+									<div class="v">{{ dashboardStats.summary.pendingCount }}<small>单</small></div>
+								</div>
+								<div class="dash-card">
+									<div class="k">今日营业额</div>
+									<div class="v">¥{{ dashboardStats.today.revenue }}<small>· {{ dashboardStats.today.count }} 单</small></div>
+								</div>
+							</div>
+							<p v-else-if="!dashboardLoading" class="dash-hint" style="background:#fff;padding:16px;border-radius:8px">暂无统计数据，请确认已产生订单。</p>
+							<div class="dash-charts" v-if="dashboardStats">
+								<div class="dash-panel">
+									<h4>本月每日营业额</h4>
+									<canvas id="dashChartRevenue"></canvas>
+									<p class="dash-hint">仅统计状态为「待确认 / 配送中 / 已完成」的订单金额；待支付不计入营业额。</p>
+								</div>
+								<div class="dash-panel">
+									<h4>支付方式占比</h4>
+									<canvas id="dashChartPay"></canvas>
+								</div>
+								<div class="dash-panel">
+									<h4>取餐方式单量</h4>
+									<canvas id="dashChartPickup"></canvas>
+								</div>
+							</div>
+						</div>
+					</template>
+					<template v-else-if="view==='store'">
+						<div class="toolbar"><button class="btn" @click="loadStores">刷新</button><button type="button" class="btn" @click="checkDbStorage" title="需在后台已登录">检测数据库连接</button><button class="btn btn-primary" @click="addStore">+ 新增店铺</button></div>
+						<div class="user-filter-row">
+							<label>店铺名称</label><input v-model.trim="storeFilter.name" placeholder="模糊匹配" />
+							<button type="button" class="btn" @click="clearStoreFilter">清空</button>
+						</div>
+						<div class="table-wrap"><table><thead>							<tr><th>ID</th><th>店铺名称</th><th>地址</th><th>电话</th><th>配送费</th><th>小程序展示</th><th>音响SN</th><th>收银设备SN</th><th>支付方式</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="s in filteredStores" :key="s.id"><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.address }}</td><td>{{ s.phone }}</td><td>¥{{ s.deliveryFee||0 }}</td><td>{{ (s.visible === false || s.visible === 0 || s.visible === '0') ? '隐藏' : '展示' }}</td><td style="max-width:120px;overflow:hidden;text-overflow:ellipsis" :title="s.speakerSn||''">{{ s.speakerSn || '—' }}</td><td style="max-width:120px;overflow:hidden;text-overflow:ellipsis" :title="s.posDeviceSn||''">{{ s.posDeviceSn || '—' }}</td><td class="store-pay-col">{{ storePayListText(s) }}</td><td><button class="btn" @click="editStore(s)">编辑</button> <button class="btn" style="color:#f56c6c" @click="delStore(s)">删除</button></td></tr>
+						</tbody></table></div>
+					</template>
+					<template v-else-if="view==='store-edit'">
+						<div style="background:#fff;padding:20px;margin-bottom:16px">
+							<h3>{{ editingStore?.id ? '编辑店铺' : '新增店铺' }}</h3>
+							<div class="form-item"><label>店铺名称</label><input v-model="editingStore.name" placeholder="店铺名称" /></div>
+							<div class="form-item"><label>地址</label><input v-model="editingStore.address" placeholder="店铺地址（自提时展示给用户）" /></div>
+							<div class="form-item"><label>电话</label><input v-model="editingStore.phone" placeholder="联系电话（自提时展示给用户）" /></div>
+							<div class="form-item"><label>配送费(元)</label><input v-model.number="editingStore.deliveryFee" type="number" placeholder="配送费" /></div>
+							<p style="margin:0 0 12px;color:#909399;font-size:12px;line-height:1.6">商品折扣请在「公司入驻」中配置：用户绑定公司且在公司绑定店铺下单时，按公司折扣对商品标价合计打折（配送费不打折）。</p>
+							<div class="form-item">
+								<label>小程序展示店铺</label>
+								<div class="switch-row">
+									<button type="button" class="switch-btn" :class="{ active: editingStore.visible !== false && editingStore.visible !== 0 && editingStore.visible !== '0' }" @click="toggleEditingStoreVisible" :title="(editingStore.visible === false || editingStore.visible === 0) ? '当前隐藏' : '当前展示'"></button>
+									<span class="switch-text">{{ (editingStore.visible === false || editingStore.visible === 0 || editingStore.visible === '0') ? '已隐藏（用户端不展示本店）' : '展示中' }}</span>
+								</div>
+							</div>
+							<div class="form-item"><label>音响设备 SN</label><input v-model.trim="editingStore.speakerSn" maxlength="64" placeholder="智网云 paymsg 播报用，留空则不播" /><p style="margin:4px 0 0;color:#909399;font-size:12px">仅用于收款语音播报。与 .env 中 SMARTLINK_DEVICE_SN_MAP 同时配置时优先用环境变量；与下方「收银设备 SN」不是同一字段。</p></div>
+							<div class="form-item"><label>收银设备 SN</label><input v-model.trim="editingStore.posDeviceSn" maxlength="64" placeholder="SUNMI 等收银机绑定本店用，留空则不校验设备" /><p style="margin:4px 0 0;color:#909399;font-size:12px">须与收银 App 设置里「设备 SN」一致；仅绑定本店后该机才可带 X-POS-Device-SN 调用收款接口。</p></div>
+							<div class="form-item form-item-pay">
+								<label>支付方式</label>
+								<div class="pay-method-panel">
+									<div class="pay-method-cards">
+										<button type="button" class="pay-method-card" :class="{ active: editingStore.payBalance }" @click="toggleStorePay('payBalance')">
+											<span class="pay-method-check">{{ editingStore.payBalance ? '✓' : '' }}</span>
+											<span class="pay-method-title">钱包支付</span>
+											<span class="pay-method-desc">用户使用账户余额付款；关闭后下单页不展示该方式。</span>
+										</button>
+										<button type="button" class="pay-method-card" :class="{ active: editingStore.payWechat }" @click="toggleStorePay('payWechat')">
+											<span class="pay-method-check">{{ editingStore.payWechat ? '✓' : '' }}</span>
+											<span class="pay-method-title">微信支付</span>
+											<span class="pay-method-desc">调起微信在线支付；关闭后仅保留已开启的其它方式。</span>
+										</button>
+									</div>
+									<p class="pay-method-hint">至少开启一种。保存后会写入数据库，小程序按店铺展示对应入口。</p>
+								</div>
+							</div>
+							<div class="form-item-upload"><label>店铺图片</label><div class="upload-wrap"><div v-if="editingStore.image" class="upload-item"><img :src="resolveAdminImageUrl(editingStore.image)" class="upload-preview" /><span class="del-img" @click="editingStore.image=''">×</span></div><label class="upload-box" style="margin:0"><span>{{ editingStore.image ? '更换' : '+ 上传' }}</span><input type="file" accept="image/*" style="display:none" @change="onStoreImageSelect($event)" /></label></div></div>
+							<div style="margin-top:16px;display:flex;gap:12px"><button class="btn btn-primary" @click="saveStore">保存</button><button class="btn" @click="view='store';editingStore=null">取消</button></div>
+						</div>
+					</template>
+					<template v-else-if="view==='category'">
+						<div class="toolbar">
+							<span>选择店铺：</span>
+							<select v-model="selectedStoreId" @change="loadCategories" style="padding:8px 12px;border:1px solid #dcdfe6;border-radius:4px;margin-right:12px">
+								<option value="">请选择</option>
+								<option v-for="s in stores" :key="s.id" :value="s.id">{{ s.name }}</option>
+							</select>
+							<button class="btn" @click="loadCategories">刷新</button>
+							<button class="btn btn-primary" @click="addCat" :disabled="!selectedStoreId">+ 新增分类</button>
+						</div>
+						<div class="table-wrap"><table><thead><tr><th>ID</th><th>分类名称</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="c in categories" :key="c.id"><td>{{ c.id }}</td><td>{{ c.name }}</td><td><button class="btn" @click="editCat(c)">编辑</button> <button class="btn" @click="delCat(c)">删除</button></td></tr>
+						</tbody></table></div>
+					</template>
+					<template v-else-if="view==='goods'">
+						<div class="toolbar">
+							<span>选择店铺：</span>
+							<select v-model="selectedStoreId" @change="loadGoods" style="padding:8px 12px;border:1px solid #dcdfe6;border-radius:4px;margin-right:12px">
+								<option value="">请选择</option>
+								<option v-for="s in stores" :key="s.id" :value="s.id">{{ s.name }}</option>
+							</select>
+							<button class="btn" @click="loadGoods">刷新</button>
+							<button class="btn btn-primary" @click="addGoods" :disabled="!selectedStoreId">+ 新增商品</button>
+						</div>
+						<div class="table-wrap"><table><thead><tr><th>ID</th><th>图片</th><th>名称</th><th>分类</th><th>价格</th><th>销量</th><th>展示</th><th>购买按钮</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="g in pagedGoods" :key="g.id"><td>{{ g.id }}</td><td><img v-if="g.image" :src="resolveAdminImageUrl(g.image)" class="goods-img" /><span v-else>-</span></td><td>{{ g.name }}</td><td>{{ getCatName(g.categoryId) }}</td><td>¥{{ g.price }}</td><td>{{ g.sales }}</td><td>{{ (g.visible === false || g.visible === 0 || g.visible === '0') ? '隐藏' : '展示' }}</td><td>{{ (g.showBuyButton === false || g.showBuyButton === 0 || g.showBuyButton === '0') ? '隐藏' : '显示' }}</td><td><button class="btn" @click="editGoods(g)">编辑</button> <button class="btn" style="color:#f56c6c" @click="delGoods(g)">删除</button></td></tr>
+						</tbody></table></div>
+						<div class="admin-pagination-footer">
+							<span>共 <span class="summary-strong">{{ (goods || []).length }}</span> 条</span>
+							<label>每页 <select v-model.number="goodsPageSize" @change="goodsPage = 1"><option :value="10">10</option><option :value="20">20</option><option :value="30">30</option><option :value="50">50</option><option :value="100">100</option></select> 条</label>
+							<span>第 {{ goodsPage }} / {{ goodsListMaxPage }} 页</span>
+							<button type="button" class="btn" :disabled="goodsPage <= 1" @click="goodsPage = Math.max(1, goodsPage - 1)">上一页</button>
+							<button type="button" class="btn" :disabled="goodsPage >= goodsListMaxPage" @click="goodsPage = Math.min(goodsListMaxPage, goodsPage + 1)">下一页</button>
+						</div>
+					</template>
+					<template v-else-if="view==='rider'">
+						<div class="toolbar"><button class="btn" @click="loadRiders">刷新</button></div>
+						<div class="table-wrap"><table><thead><tr><th>ID</th><th>姓名</th><th>手机</th><th>状态</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="r in riders" :key="r.id"><td>{{ r.id }}</td><td>{{ r.name }}</td><td>{{ r.phone }}</td><td>{{ r.status==='pending'?'待审核':r.status==='approved'?'已通过':'已拒绝' }}</td><td><template v-if="r.status==='pending'"><button class="btn btn-primary" @click="approveRider(r)">通过</button> <button class="btn" @click="rejectRider(r)">拒绝</button></template><span v-else>—</span></td></tr>
+						</tbody></table></div>
+					</template>
+					<template v-else-if="view==='order'">
+						<div class="toolbar">
+							<button class="btn" @click="loadOrders">刷新</button>
+							<button class="btn" @click="exportOrdersCsv">批量导出</button>
+							<button class="btn btn-primary" @click="batchPrintOrders">批量打印</button>
+							<span style="font-size:12px;color:#909399;margin-left:4px">导出：有勾选则仅导出勾选，否则导出当前列表；打印需先勾选订单。</span>
+						</div>
+						<div class="user-filter-row">
+							<label>订单号</label><input v-model.trim="orderFilter.orderNo" placeholder="模糊" @keyup.enter="searchOrders" />
+							<label>会员编号</label><input v-model.trim="orderFilter.userNo" placeholder="模糊" @keyup.enter="searchOrders" />
+							<label>姓名</label><input v-model.trim="orderFilter.realName" placeholder="模糊" @keyup.enter="searchOrders" />
+							<label>联系方式</label><input v-model.trim="orderFilter.phone" placeholder="手机号" @keyup.enter="searchOrders" />
+							<label>公司名称</label>
+							<select v-model="orderFilter.companyName" class="user-filter-select">
+								<option value="">全部</option>
+								<option v-for="c in companies" :key="'ord-cp-' + c.id" :value="c.name || ''">{{ c.name || c.id }}</option>
+							</select>
+							<label>店铺</label>
+							<select v-model="orderFilter.storeId" class="user-filter-select">
+								<option value="">全部</option>
+								<option v-for="s in stores" :key="'ord-st-' + s.id" :value="String(s.id)">{{ s.name || s.id }}</option>
+							</select>
+							<label>订单状态</label>
+							<select v-model="orderFilter.status" class="user-filter-select">
+								<option value="">全部</option>
+								<option value="paid">待确认 / 门店已付</option>
+								<option value="delivering">配送中</option>
+								<option value="done">已完成</option>
+								<option value="refunded">已退款</option>
+							</select>
+							<label>支付方式</label>
+							<select v-model="orderFilter.payType" class="user-filter-select">
+								<option value="">全部</option>
+								<option value="online">在线</option>
+								<option value="balance">余额</option>
+							</select>
+							<label>取餐方式</label>
+							<select v-model="orderFilter.pickupType" class="user-filter-select">
+								<option value="">全部</option>
+								<option value="delivery">配送</option>
+								<option value="pickup">自提</option>
+								<option value="store_counter">门店</option>
+							</select>
+							<label>开始时间</label><input type="date" v-model="orderFilter.startTime" @click="openDatePicker($event)" @focus="openDatePicker($event)" />
+							<label>结束时间</label><input type="date" v-model="orderFilter.endTime" @click="openDatePicker($event)" @focus="openDatePicker($event)" />
+							<button type="button" class="btn btn-primary" @click="searchOrders">筛选</button>
+							<button type="button" class="btn" @click="resetOrderFilter">清空</button>
+						</div>
+						<div class="table-wrap"><table><thead><tr><th class="order-cb-col"><input type="checkbox" title="全选" :checked="allOrdersSelected" @change="toggleAllOrdersSelected" /></th><th>订单号</th><th>店铺</th><th>会员编号</th><th>姓名</th><th>联系方式</th><th>消费时间</th><th>取餐</th><th>支付</th><th>状态</th><th>骑手</th><th>金额</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="o in pagedOrders" :key="o.id"><td class="order-cb-col"><input type="checkbox" :checked="!!orderSelected[o.id]" @change="e => setOrderSelected(o.id, e.target.checked)" /></td><td>{{ o.orderNo }}</td><td>{{ o.storeName||'-' }}</td><td>{{ o.userNo || '—' }}</td><td>{{ o.realName || '—' }}</td><td>{{ o.phone || '—' }}</td><td>{{ o.createTime || '—' }}</td><td>{{ o.pickupType==='pickup'?'自提':(o.pickupType==='store_counter'?'门店':'配送') }}</td><td>{{ o.payType==='balance'?'余额':'在线' }}</td><td>{{ o.statusText }}</td><td>{{ o.riderName||'-' }}</td><td><div>¥{{ o.total }}</div><div v-if="parseFloat(o.refundedAmount||0)>0" style="font-size:11px;color:#909399">已退 ¥{{ o.refundedAmount }}</div><div v-if="orderCanRefund(o)" style="font-size:11px;color:#67c23a">可退 ¥{{ o.refundableAmount }}</div></td><td><button v-if="o.status==='paid'" class="btn btn-primary" @click="confirmOrder(o)">确认</button> <button v-if="orderCanRefund(o)" class="btn" style="color:#e6a23c" @click="openOrderRefundDialog(o)">退款</button> <button class="btn" @click="printOrder(o)">打印</button></td></tr>
+						</tbody></table></div>
+						<div class="admin-pagination-footer">
+							<span>共 <span class="summary-strong">{{ (orders || []).length }}</span> 条</span>
+							<label>每页 <select v-model.number="orderPageSize" @change="orderPage = 1"><option :value="10">10</option><option :value="20">20</option><option :value="30">30</option><option :value="50">50</option><option :value="100">100</option></select> 条</label>
+							<span>第 {{ orderPage }} / {{ orderListMaxPage }} 页</span>
+							<button type="button" class="btn" :disabled="orderPage <= 1" @click="orderPage = Math.max(1, orderPage - 1)">上一页</button>
+							<button type="button" class="btn" :disabled="orderPage >= orderListMaxPage" @click="orderPage = Math.min(orderListMaxPage, orderPage + 1)">下一页</button>
+						</div>
+					</template>
+					<template v-else-if="view==='consumption'">
+						<div class="toolbar">
+							<button class="btn" @click="loadConsumptions">刷新</button>
+							<button class="btn" @click="exportConsumptionsCsv">批量导出</button>
+							<span style="font-size:12px;color:#909399;margin-left:4px">平台全部用户消费记录（已支付及之后状态）；导出为当前筛选条件下全部记录（不分页）。</span>
+						</div>
+						<div class="user-filter-row">
+							<label>会员编号</label><input v-model.trim="consumptionFilter.userNo" placeholder="模糊" @keyup.enter="searchConsumptions" />
+							<label>姓名</label><input v-model.trim="consumptionFilter.realName" placeholder="模糊" @keyup.enter="searchConsumptions" />
+							<label>联系方式</label><input v-model.trim="consumptionFilter.phone" placeholder="手机号" @keyup.enter="searchConsumptions" />
+							<label>公司名称</label>
+							<select v-model="consumptionFilter.companyName" class="user-filter-select">
+								<option value="">全部</option>
+								<option v-for="c in companies" :key="'cons-cp-' + c.id" :value="c.name || ''">{{ c.name || c.id }}</option>
+							</select>
+							<label>店铺</label>
+							<select v-model="consumptionFilter.storeId" class="user-filter-select">
+								<option value="">全部</option>
+								<option v-for="s in stores" :key="'cons-st-' + s.id" :value="String(s.id)">{{ s.name || s.id }}</option>
+							</select>
+							<label>开始时间</label><input type="date" v-model="consumptionFilter.startTime" @click="openDatePicker($event)" @focus="openDatePicker($event)" />
+							<label>结束时间</label><input type="date" v-model="consumptionFilter.endTime" @click="openDatePicker($event)" @focus="openDatePicker($event)" />
+							<button type="button" class="btn btn-primary" @click="searchConsumptions">筛选</button>
+						</div>
+						<div class="table-wrap"><table><thead><tr><th>订单号</th><th>会员编号</th><th>姓名</th><th>联系方式</th><th>公司名称</th><th>店铺名称</th><th>消费时间</th><th>状态</th><th>金额</th></tr></thead><tbody>
+							<tr v-for="o in consumptions" :key="o.orderNo + '_' + o.createTime"><td>{{ o.orderNo || '-' }}</td><td>{{ o.userNo || '-' }}</td><td>{{ o.realName || '----' }}</td><td>{{ o.phone || '----' }}</td><td>{{ o.companyName || '----' }}</td><td>{{ o.storeName || '----' }}</td><td>{{ o.createTime || '-' }}</td><td>{{ o.statusText || o.status || '-' }}</td><td>¥{{ o.total }}</td></tr>
+						</tbody></table></div>
+						<div class="admin-pagination-footer">
+							<span>共 <span class="summary-strong">{{ consumptionTotal }}</span> 条</span>
+							<span>当前筛选合计 <span class="summary-strong">¥{{ consumptionTotalAmount }}</span></span>
+							<label>每页 <select v-model.number="consumptionPageSize" @change="consumptionPage = 1; loadConsumptions()"><option :value="10">10</option><option :value="20">20</option><option :value="30">30</option><option :value="50">50</option><option :value="100">100</option></select> 条</label>
+							<span>第 {{ consumptionPage }} / {{ consumptionListMaxPage }} 页</span>
+							<button type="button" class="btn" :disabled="consumptionPage <= 1" @click="consumptionPage--; loadConsumptions()">上一页</button>
+							<button type="button" class="btn" :disabled="consumptionPage >= consumptionListMaxPage" @click="consumptionPage++; loadConsumptions()">下一页</button>
+						</div>
+					</template>
+					<template v-else-if="view==='user' || view==='userResigned'">
+						<div class="toolbar">
+							<button class="btn" @click="loadUsers">刷新</button>
+							<template v-if="view==='user'">
+								<button class="btn" @click="downloadImportTemplate('company')">下载绑公司模板</button>
+								<button class="btn" @click="downloadImportTemplate('recharge')">下载充值模板</button>
+								<button class="btn" @click="pickBatchCompanyCsv">批量绑公司</button>
+								<button class="btn btn-primary" @click="pickBatchRechargeCsv">批量充值</button>
+							</template>
+							<button class="btn" @click="exportUsersCsv">批量导出</button>
+							<span v-if="view==='userResigned'" style="font-size:12px;color:#909399;margin-left:8px">以下为已离职用户，钱包已清零；充值与消费流水仍可在「编辑」中查看。绑公司/批量充值请在「用户管理」办理。</span>
+						</div>
+						<div class="user-filter-row">
+							<label>姓名</label><input v-model.trim="userFilter.realName" placeholder="模糊" @keyup.enter="searchUsers" />
+							<label>手机号</label><input v-model.trim="userFilter.phone" placeholder="模糊" @keyup.enter="searchUsers" />
+							<label>会员编号</label><input v-model.trim="userFilter.userNo" placeholder="ZWF开头" @keyup.enter="searchUsers" />
+							<label>绑定店铺</label>
+							<select v-model="userFilter.bindStoreId" class="user-filter-select">
+								<option value="">全部</option>
+								<option value="__none__">未绑定</option>
+								<option v-for="s in stores" :key="s.id" :value="String(s.id)">{{ s.name || s.id }}</option>
+							</select>
+							<label>绑定公司</label>
+							<select v-model="userFilter.companyId" class="user-filter-select">
+								<option value="">全部</option>
+								<option value="__none__">未绑定</option>
+								<option v-for="c in companies" :key="c.id" :value="String(c.id)">{{ c.name || c.id }}</option>
+							</select>
+							<button class="btn btn-primary" @click="searchUsers">筛选</button>
+						</div>
+						<input type="file" id="batchCompanyCsv" accept=".csv,text/csv,.txt" style="display:none" @change="onBatchCompanyCsv" />
+						<input type="file" id="batchRechargeCsv" accept=".csv,text/csv,.txt" style="display:none" @change="onBatchRechargeCsv" />
+						<div v-if="view==='user'" class="user-bind-tip">说明：用户绑定公司后，若在“公司绑定店铺”下单，将按公司折扣结算；未绑定公司或店铺不匹配时按原价结算。<strong>商户绑定</strong>用于开通小程序「门店订单 / 扫码核销」：与左侧「绑定店铺(兼容)」的公司折扣无关，请单独在操作列点击「绑商户」选择可核销的店铺。<strong>批量绑公司</strong> CSV 首列填<strong>会员编号</strong>（ZWF+7 位数字，如 ZWF0010000），或兼容旧表头列名 id；<strong>ZWF0000000～ZWF0009999</strong> 为预留号段，可在后台手工写入用户。<strong>批量充值</strong>请按下载模板列：<strong>会员编号、姓名、手机号、金额、有效期</strong>（姓名与手机号仅便于台账核对，仍以会员编号匹配用户）；仍兼容仅含 id、金额、有效期的旧 CSV。「有效期」格式为 <code>YYYY-MM-DD HH:mm:ss</code> 或时间戳。</div>
+						<div v-else class="user-bind-tip" style="border-left-color:#e6a23c">离职用户：余额已按离职流程清零；历史充值在流水中可能显示为负数「离职清零」记录。如需恢复在职，请在「编辑」中将状态改回在职（不会自动恢复余额）。</div>
+						<div class="table-wrap"><table><thead><tr><th>会员编号</th><th>姓名</th><th>联系方式</th><th>状态</th><th>余额</th><th>订单数</th><th>订单金额</th><th>绑定店铺(兼容)</th><th>绑定公司</th><th>商户核销店铺</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="u in users" :key="u.id"><td>{{ u.userNo || '—' }}</td><td>{{ u.realName || '----' }}</td><td>{{ u.phone || '----' }}</td><td>{{ u.employmentStatus || '—' }}</td><td>¥{{ u.balance||0 }}</td><td>{{ u.orderCount }}</td><td>¥{{ u.orderAmount }}</td><td>{{ u.bindStoreName || u.bindStoreId || '未绑定' }}</td><td>{{ u.companyName ? (u.companyName + '（' + (u.companyDiscount || 100) + '%）') : '未绑定' }}</td><td>{{ u.merchantVerifyStoreName || u.merchantVerifyStoreId || '未绑定' }}</td><td style="white-space:normal"><button type="button" class="btn" @click="openRechargeHistory(u)">充值记录</button> <template v-if="view==='user'"><button type="button" class="btn" @click="openBindMerchantStoreEditor(u)">绑商户</button> <button type="button" class="btn" @click="openBindCompanyEditor(u)">绑公司</button></template> <button type="button" class="btn btn-primary" @click="openUserEditModal(u)">编辑</button></td></tr>
+						</tbody></table></div>
+						<div v-if="userPageSummary && users.length" class="user-page-fin-bar">
+							<span class="user-page-fin-title">本页合计</span>
+							<span>（当前页 {{ users.length }} 人；统计口径与点「充值记录」打开的资金概览一致：共充值、共消费、各用户当前余额之和）</span>
+							<span class="sep">|</span>
+							<span>共充值 <strong class="fin-sum-amt">¥{{ financeMoney(userPageSummary.totalRecharge) }}</strong></span>
+							<span class="sep">|</span>
+							<span>共消费 <strong class="fin-sum-amt">¥{{ financeMoney(userPageSummary.totalConsumed) }}</strong></span>
+							<span class="sep">|</span>
+							<span>剩余余额合计 <strong class="fin-sum-amt">¥{{ financeMoney(userPageSummary.totalBalance) }}</strong></span>
+						</div>
+						<div class="admin-pagination-footer">
+							<span>共 <span class="summary-strong">{{ userTotal }}</span> 条</span>
+							<label>每页 <select v-model.number="userPageSize" @change="userPage = 1; loadUsers()"><option :value="10">10</option><option :value="20">20</option><option :value="30">30</option><option :value="50">50</option><option :value="100">100</option></select> 条</label>
+							<span>第 {{ userPage }} / {{ userListMaxPage }} 页</span>
+							<button type="button" class="btn" :disabled="userPage <= 1" @click="userPage--; loadUsers()">上一页</button>
+							<button type="button" class="btn" :disabled="userPage >= userListMaxPage" @click="userPage++; loadUsers()">下一页</button>
+						</div>
+					</template>
+					<template v-else-if="view==='company'">
+						<div class="toolbar">
+							<button class="btn" @click="loadCompanies">刷新</button>
+							<button class="btn btn-primary" @click="addCompany">+ 新增公司</button>
+						</div>
+						<div class="user-filter-row">
+							<label>公司名称</label><input v-model.trim="companyFilter.name" placeholder="模糊匹配" />
+							<label>绑定店铺</label><input v-model.trim="companyFilter.store" placeholder="店铺名或店铺ID" />
+							<button type="button" class="btn" @click="clearCompanyFilter">清空</button>
+						</div>
+						<div class="table-wrap"><table><thead><tr><th>ID</th><th>公司名称</th><th>绑定店铺</th><th>公司折扣(%)</th><th>操作</th></tr></thead><tbody>
+							<tr v-for="c in filteredCompanies" :key="c.id"><td>{{ c.id }}</td><td>{{ c.name }}</td><td>{{ stores.find(s=>String(s.id)===String(c.storeId))?.name || c.storeId || '未绑定' }}</td><td>{{ c.discount || 100 }}</td><td><button class="btn" @click="editCompany(c)">编辑</button> <button class="btn" style="color:#f56c6c" @click="delCompany(c)">删除</button></td></tr>
+						</tbody></table></div>
+					</template>
+					<template v-else-if="view==='goods-edit'">
+						<div style="background:#fff;padding:20px;margin-bottom:16px">
+							<h3>{{ editingGoods?.id ? '编辑商品' : '新增商品' }}</h3>
+							<div class="form-item"><label>所属店铺</label><select v-model="editingGoods.storeId" style="flex:1;padding:8px 12px;border:1px solid #dcdfe6;border-radius:4px"><option v-for="s in stores" :key="s.id" :value="s.id">{{ s.name }}</option></select></div>
+							<div class="form-item"><label>名称</label><input v-model="editingGoods.name" placeholder="商品名称" /></div>
+							<div class="form-item"><label>分类</label><select v-model.number="editingGoods.categoryId" style="flex:1;padding:8px 12px;border:1px solid #dcdfe6;border-radius:4px"><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select></div>
+							<div class="form-item"><label>价格</label><input v-model.number="editingGoods.price" type="number" placeholder="价格" /></div>
+							<div class="form-item"><label>活动价</label><input v-model="editingGoods.activityPrice" type="number" placeholder="留空则无活动价" /></div>
+							<div class="form-item"><label>描述</label><input v-model="editingGoods.desc" placeholder="商品描述" /></div>
+							<div class="form-item"><label>规格</label><input v-model="editingGoods.spec" placeholder="如：大/中/小" /></div>
+							<div class="form-item"><label>销量</label><input v-model.number="editingGoods.sales" type="number" placeholder="销量" /></div>
+							<div class="form-item">
+								<label>小程序展示商品</label>
+								<div class="switch-row">
+									<button type="button" class="switch-btn" :class="{ active: editingGoods.visible !== false && editingGoods.visible !== 0 && editingGoods.visible !== '0' }" @click="toggleEditingGoodsVisible" :title="(editingGoods.visible === false || editingGoods.visible === 0) ? '当前隐藏' : '当前展示'"></button>
+									<span class="switch-text">{{ (editingGoods.visible === false || editingGoods.visible === 0 || editingGoods.visible === '0') ? '已隐藏（用户端不展示）' : '展示中' }}</span>
+								</div>
+							</div>
+							<div class="form-item">
+								<label>详情页购买按钮</label>
+								<div class="switch-row">
+									<button type="button" class="switch-btn" :class="{ active: editingGoods.showBuyButton !== false && editingGoods.showBuyButton !== 0 && editingGoods.showBuyButton !== '0' }" @click="toggleEditingGoodsShowBuyButton" :title="(editingGoods.showBuyButton === false || editingGoods.showBuyButton === 0) ? '当前隐藏' : '当前显示'"></button>
+									<span class="switch-text">{{ (editingGoods.showBuyButton === false || editingGoods.showBuyButton === 0 || editingGoods.showBuyButton === '0') ? '已隐藏（详情页不显示购买）' : '显示「购买」' }}</span>
+								</div>
+							</div>
+							<div class="form-item-upload">
+								<label>商品图片</label>
+								<div class="upload-wrap">
+									<div v-if="editingGoods.image" class="upload-item">
+										<img :src="resolveAdminImageUrl(editingGoods.image)" class="upload-preview" />
+										<span class="del-img" @click="editingGoods.image=''">×</span>
+									</div>
+									<label class="upload-box" style="margin:0">
+										<span>{{ editingGoods.image ? '更换' : '+ 上传' }}</span>
+										<input type="file" accept="image/*" style="display:none" @change="onGoodsImageSelect($event)" />
+									</label>
+								</div>
+							</div>
+							<div style="margin-top:16px;display:flex;gap:12px">
+								<button class="btn btn-primary" @click="saveGoods">保存</button>
+								<button class="btn" @click="view='goods';editingGoods=null">取消</button>
+							</div>
+						</div>
+					</template>
+					<template v-else-if="view==='settings'">
+						<div style="background:#fff;padding:20px;margin-bottom:16px">
+							<h3>轮播图</h3>
+							<div class="form-item-upload">
+								<label>首页轮播</label>
+								<div class="upload-wrap">
+									<div v-for="(url, i) in settings.banners" :key="i" class="upload-item">
+										<img :src="resolveAdminImageUrl(url)" class="upload-preview" />
+										<span class="del-img" @click="settings.banners.splice(i,1)">×</span>
+									</div>
+									<label class="upload-box" style="margin:0">
+										<span>+ 上传</span>
+										<input type="file" accept="image/*" style="display:none" @change="onBannerSelect($event)" />
+									</label>
+								</div>
+							</div>
+							<h3 style="margin-top:24px">首页公告（上图下文）</h3>
+							<div class="form-item-upload">
+								<label>公告列表</label>
+								<div class="upload-wrap" style="display:block">
+									<div v-for="(item, i) in settings.notices" :key="'notice-'+i" style="border:1px solid #ebeef5;border-radius:8px;padding:12px;margin-bottom:12px">
+										<div class="form-item-upload" style="margin-bottom:10px">
+											<label style="width:72px">图片</label>
+											<div class="upload-wrap">
+												<div v-if="item.image" class="upload-item">
+													<img :src="resolveAdminImageUrl(item.image)" class="upload-preview" />
+													<span class="del-img" @click="item.image=''">×</span>
+												</div>
+												<label class="upload-box" style="margin:0">
+													<span>{{ item.image ? '更换' : '+ 上传' }}</span>
+													<input type="file" accept="image/*" style="display:none" @change="onNoticeImageSelect($event, i)" />
+												</label>
+											</div>
+										</div>
+										<div class="form-item"><label style="width:72px">标题</label><input v-model="item.title" placeholder="请输入公告标题" /></div>
+										<div class="form-item"><label style="width:72px">内容</label><input v-model="item.content" placeholder="请输入公告内容（可选）" /></div>
+										<div class="form-item" style="margin-bottom:0">
+											<label style="width:72px">启用</label>
+											<div class="switch-row">
+												<button type="button" class="switch-btn" :class="{ active: item.enabled !== false }" @click="item.enabled = !(item.enabled !== false)"></button>
+												<span class="switch-text">{{ item.enabled !== false ? '显示' : '隐藏' }}</span>
+												<button type="button" class="btn" style="margin-left:12px;color:#f56c6c" @click="removeNotice(i)">删除</button>
+											</div>
+										</div>
+									</div>
+									<button type="button" class="btn" @click="addNotice">+ 新增公告</button>
+								</div>
+							</div>
+							<h3 style="margin-top:24px">商家信息</h3>
+							<div class="form-item"><label>名称</label><input v-model="settings.merchant.name" /></div>
+							<div class="form-item"><label>地址</label><input v-model="settings.merchant.address" /></div>
+							<div class="form-item"><label>电话</label><input v-model="settings.merchant.phone" /></div>
+							<div class="form-item"><label>配送费(元)</label><input v-model.number="settings.merchant.deliveryFee" type="number" placeholder="配送订单的配送费" /></div>
+							<div class="form-item">
+								<label>骑手模块显示</label>
+								<div class="switch-row">
+									<button
+										type="button"
+										class="switch-btn"
+										:class="{ active: settings.showRider }"
+										@click="settings.showRider = !settings.showRider"
+										:aria-label="settings.showRider ? '关闭骑手模块显示' : '开启骑手模块显示'"
+										:title="settings.showRider ? '当前：显示' : '当前：隐藏'"
+									></button>
+									<span class="switch-text">{{ settings.showRider ? '开启（前端显示骑手相关入口）' : '关闭（前端隐藏骑手相关入口）' }}</span>
+								</div>
+							</div>
+							<div class="form-item">
+								<label>首页快捷入口</label>
+								<div class="switch-row">
+									<button
+										type="button"
+										class="switch-btn"
+										:class="{ active: settings.showHomeShortcuts }"
+										@click="settings.showHomeShortcuts = !settings.showHomeShortcuts"
+										:aria-label="settings.showHomeShortcuts ? '关闭首页快捷入口' : '开启首页快捷入口'"
+										:title="settings.showHomeShortcuts ? '当前：显示' : '当前：隐藏'"
+									></button>
+									<span class="switch-text">{{ settings.showHomeShortcuts ? '显示（店铺、我的订单）' : '隐藏整块入口' }}</span>
+								</div>
+							</div>
+						</div>
+						<button class="btn btn-primary" @click="saveSettings">保存设置</button>
+					</template>
+					<template v-else><div style="background:#fff;padding:20px"><h3>欢迎使用外卖管理后台</h3><p>请从左侧菜单选择功能。</p></div></template>
+				</div>
+			</main>
+		</div>
+		<div v-if="loggedIn && rechargeDialog.visible" class="modal-mask" @click.self="closeUserEditModal">
+			<div class="modal-box recharge-modal" @click.stop>
+				<div class="recharge-modal-head">
+					<h3>编辑用户</h3>
+					<p class="modal-hint">{{ rechargeDialog.user?.nickName || '—' }} · 会员编号 {{ rechargeDialog.user?.userNo || '—' }}</p>
+				</div>
+				<div class="recharge-modal-body">
+					<div class="recharge-section">
+						<div class="recharge-section-title">在职状态</div>
+						<select class="bind-store-select" style="max-width:280px" v-model="rechargeDialog.employedStr" @change="onEmployedChange">
+							<option value="1">在职</option>
+							<option value="0">离职</option>
+						</select>
+						<p class="recharge-tip">设为<strong>离职</strong>并保存后，系统会将<strong>当前钱包余额清零</strong>，并写入一条「离职清零」流水（负数）；历史充值与订单记录均保留，便于对账。恢复「在职」不会自动补回余额。</p>
+					</div>
+					<div class="recharge-section">
+						<div class="recharge-section-title">编辑类型</div>
+						<div class="amount-chips mode-chips">
+							<button type="button" :class="{ 'is-active': rechargeDialog.mode==='recharge' }" :disabled="rechargeDialog.employedStr==='0'" @click="rechargeDialog.mode='recharge'">充值金额</button>
+							<button type="button" :class="{ 'is-active': rechargeDialog.mode==='setBalance' }" :disabled="rechargeDialog.employedStr==='0'" @click="rechargeDialog.mode='setBalance'">改余额</button>
+							<button type="button" :class="{ 'is-active': rechargeDialog.mode==='contact' }" @click="rechargeDialog.mode='contact'">姓名手机号</button>
+						</div>
+					</div>
+					<div v-if="rechargeDialog.mode==='recharge'" class="recharge-section">
+						<div class="recharge-inline-row">
+							<label>充值金额</label>
+							<input class="recharge-amount-input" type="number" v-model.number="rechargeDialog.amount" min="0.01" step="0.01" placeholder="输入充值金额" />
+						</div>
+						<div class="amount-chips">
+							<button type="button" v-for="a in rechargeAmountPresets" :key="a" :class="{ 'is-active': isPresetAmount(a) }" @click="rechargeDialog.amount = a">¥{{ a }}</button>
+						</div>
+					</div>
+					<div v-if="rechargeDialog.mode==='recharge'" class="recharge-section">
+						<div class="recharge-section-title">有效截止时间</div>
+						<div class="datetime-wrap">
+							<input type="datetime-local" v-model="rechargeDialog.validUntilLocal" :min="minDatetimeLocal" />
+						</div>
+						<p class="recharge-tip">点选日期与时间；须晚于当前时间。系统会按此时刻判断该笔充值是否仍有效。</p>
+					</div>
+					<div v-if="rechargeDialog.mode==='setBalance'" class="recharge-section">
+						<div class="recharge-section-title">目标余额（元）</div>
+						<input class="recharge-amount-input" type="number" v-model.number="rechargeDialog.balance" min="0" step="0.01" placeholder="输入新的钱包余额" />
+					</div>
+					<div v-if="rechargeDialog.mode==='contact'" class="recharge-section">
+						<div class="contact-inline-row">
+							<div class="form-item"><label>姓名</label><input v-model.trim="rechargeDialog.realName" placeholder="请输入姓名" /></div>
+							<div class="form-item"><label>手机号</label><input v-model.trim="rechargeDialog.phone" placeholder="请输入手机号" /></div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn" @click="closeUserEditModal">取消</button>
+					<button type="button" class="btn btn-primary" @click="confirmUserEdit">确认保存</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && rechargeHistoryDialog.visible" class="modal-mask" @click.self="closeRechargeHistory">
+			<div class="bind-modal-box" style="max-width:720px" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">{{ (view === 'user' || view === 'userResigned') ? '资金概览 · 充值流水' : '充值流水' }}</div>
+					<div class="bind-modal-subtitle">{{ rechargeHistoryDialog.user?.realName || '—' }} · 会员编号 {{ rechargeHistoryDialog.user?.userNo || '—' }}</div>
+				</div>
+				<div class="bind-modal-body" style="padding-top:8px">
+					<p v-if="rechargeHistoryDialog.loading" style="color:#909399;font-size:13px">加载中…</p>
+					<template v-else>
+						<div v-if="(view === 'user' || view === 'userResigned') && rechargeHistoryDialog.summary" class="fin-hint">以下为对账汇总（在「用户管理」或「离职用户管理」中点「充值记录」均可见）：<strong>共充值</strong>统计各笔状态为「已付」且金额大于 0 的入账（含微信/后台充值，以及「改余额」带来的<strong>正数</strong>调账）；<strong>共消费</strong>为订单已支付/配送中/已完成的实付合计，<strong>加上</strong>流水里「改余额」<strong>减少</strong>金额与「离职清零」等负向调账的<strong>绝对值</strong>（与表格中负数行一致）；<strong>剩余</strong>为当前钱包余额。下方表格含：正常充值、<strong>手动调账</strong>（增减均一条流水）、<strong>离职清零</strong>等明细。</div>
+						<div v-if="(view === 'user' || view === 'userResigned') && rechargeHistoryDialog.summary" class="finance-summary-row">
+							<div class="fin-card">
+								<div class="fin-k">共充值</div>
+								<div class="fin-v"><em>¥</em>{{ financeMoney(rechargeHistoryDialog.summary.totalRecharge) }}</div>
+							</div>
+							<div class="fin-card">
+								<div class="fin-k">共消费</div>
+								<div class="fin-v"><em>¥</em>{{ financeMoney(rechargeHistoryDialog.summary.totalConsumed) }}</div>
+							</div>
+							<div class="fin-card">
+								<div class="fin-k">剩余（当前余额）</div>
+								<div class="fin-v"><em>¥</em>{{ financeMoney(rechargeHistoryDialog.summary.balance) }}</div>
+							</div>
+						</div>
+					</template>
+					<div v-if="!rechargeHistoryDialog.loading" class="table-wrap" style="max-height:min(60vh,480px);overflow:auto">
+						<table>
+							<thead><tr><th>单号</th><th>类型</th><th>金额</th><th>状态</th><th>有效期</th></tr></thead>
+							<tbody>
+								<tr v-for="(r, i) in rechargeHistoryDialog.rows" :key="i + '-' + (r.orderNo || '')">
+									<td style="word-break:break-all;font-size:12px">{{ r.orderNo || '—' }}</td>
+									<td>{{ r.kind || '充值' }}</td>
+									<td :style="Number(r.amount) < 0 ? 'color:#f56c6c;font-weight:600' : (Number(r.amount) > 0 && r.kind === '手动调账' ? 'color:#16a34a;font-weight:600' : '')">¥{{ Number(r.amount).toFixed(2) }}</td>
+									<td>{{ r.status || '—' }}</td>
+									<td>{{ r.validUntil || '—' }}</td>
+								</tr>
+								<tr v-if="!rechargeHistoryDialog.rows.length"><td colspan="5" style="text-align:center;color:#909399">暂无记录</td></tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn btn-primary" @click="closeRechargeHistory">关闭</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && batchRechargeReport.visible" class="modal-mask" @click.self="closeBatchRechargeReport">
+			<div class="bind-modal-box" style="max-width: 720px" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">批量充值结果</div>
+					<div class="bind-modal-subtitle">共 {{ batchRechargeReport.total }} 条：成功 {{ batchRechargeReport.okCount }}，失败 {{ batchRechargeReport.failCount }}</div>
+				</div>
+				<div class="bind-modal-body" style="padding-top:8px">
+					<div class="batch-recharge-report-scroll">
+						<div v-if="batchRechargeReport.okList.length" class="ok-section">
+							<h4 style="color:#67c23a">成功（{{ batchRechargeReport.okList.length }}）</h4>
+							<ul>
+								<li v-for="(r, i) in batchRechargeReport.okList" :key="'ok-' + i + '-' + (r.id || '')">{{ formatBatchRechargeOkLine(r) }}</li>
+							</ul>
+						</div>
+						<div v-if="batchRechargeReport.failList.length">
+							<h4 style="color:#f56c6c">失败（{{ batchRechargeReport.failList.length }}）</h4>
+							<ul>
+								<li v-for="(r, i) in batchRechargeReport.failList" :key="'fail-' + i + '-' + (r.inputId || r.id || '')">{{ formatBatchRechargeFailLine(r) }}</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn btn-primary" @click="closeBatchRechargeReport">知道了</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && bindStoreDialog.visible" class="modal-mask" @click.self="closeBindStoreEditor">
+			<div class="bind-modal-box" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">编辑用户绑定店铺</div>
+					<div class="bind-modal-subtitle">用户：{{ bindStoreDialog.user?.nickName || '—' }}（会员编号 {{ bindStoreDialog.user?.userNo || '—' }}）</div>
+				</div>
+				<div class="bind-modal-body">
+					<div class="bind-form-row">
+						<label>选择店铺</label>
+						<select class="bind-store-select" v-model="bindStoreDialog.storeId">
+							<option value="">不绑定（按原价）</option>
+							<option v-for="s in stores" :key="s.id" :value="String(s.id)">{{ s.name }}（{{ s.id }}）</option>
+						</select>
+					</div>
+					<div class="bind-help-text">保存后立即生效。该用户仅在所绑定店铺下单时享受该店铺折扣。</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn" @click="closeBindStoreEditor">取消</button>
+					<button type="button" class="btn btn-primary" :disabled="bindStoreDialog.saving" @click="confirmBindStoreEditor">{{ bindStoreDialog.saving ? '保存中...' : '确认保存' }}</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && bindCompanyDialog.visible" class="modal-mask" @click.self="closeBindCompanyEditor">
+			<div class="bind-modal-box" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">编辑用户绑定公司</div>
+					<div class="bind-modal-subtitle">用户：{{ bindCompanyDialog.user?.nickName || '—' }}（会员编号 {{ bindCompanyDialog.user?.userNo || '—' }}）</div>
+				</div>
+				<div class="bind-modal-body">
+					<div class="bind-form-row">
+						<label>选择公司</label>
+						<select class="bind-store-select" v-model="bindCompanyDialog.companyId">
+							<option value="">不绑定（按原价）</option>
+							<option v-for="c in companies" :key="c.id" :value="String(c.id)">{{ c.name }}（{{ c.discount || 100 }}%）</option>
+						</select>
+					</div>
+					<div class="bind-help-text">保存后立即生效。用户在公司绑定店铺下单时会享受对应公司折扣。</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn" @click="closeBindCompanyEditor">取消</button>
+					<button type="button" class="btn btn-primary" :disabled="bindCompanyDialog.saving" @click="confirmBindCompanyEditor">{{ bindCompanyDialog.saving ? '保存中...' : '确认保存' }}</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && bindMerchantStoreDialog.visible" class="modal-mask" @click.self="closeBindMerchantStoreEditor">
+			<div class="bind-modal-box" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">商户绑定（扫码核销）</div>
+					<div class="bind-modal-subtitle">用户：{{ bindMerchantStoreDialog.user?.nickName || '—' }}（会员编号 {{ bindMerchantStoreDialog.user?.userNo || '—' }}）</div>
+				</div>
+				<div class="bind-modal-body">
+					<div class="bind-form-row">
+						<label>核销店铺</label>
+						<select class="bind-store-select" v-model="bindMerchantStoreDialog.storeId">
+							<option value="">不绑定（无核销权限）</option>
+							<option v-for="s in stores" :key="s.id" :value="String(s.id)">{{ s.name }}（{{ s.id }}）</option>
+						</select>
+					</div>
+					<div class="bind-help-text">保存后，该用户可在小程序个人中心使用「商户订单」「扫码核销」，仅针对所选店铺下的订单。与「绑定店铺(兼容)」的公司折扣无关。</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn" @click="closeBindMerchantStoreEditor">取消</button>
+					<button type="button" class="btn btn-primary" :disabled="bindMerchantStoreDialog.saving" @click="confirmBindMerchantStoreEditor">{{ bindMerchantStoreDialog.saving ? '保存中...' : '确认保存' }}</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && orderRefundDialog.visible" class="modal-mask" @click.self="closeOrderRefundDialog">
+			<div class="bind-modal-box" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">订单退款</div>
+					<div class="bind-modal-subtitle">单号 {{ orderRefundDialog.order?.orderNo }} · {{ orderRefundDialog.order?.payType==='balance'?'余额支付（退回余额）':'在线支付（微信原路退回）' }}</div>
+				</div>
+				<div class="bind-modal-body">
+					<div class="bind-form-row">
+						<label>退款金额（元）</label>
+						<input class="company-input" v-model.trim="orderRefundDialog.amount" type="number" step="0.01" min="0.01" :placeholder="'最多 ¥' + (orderRefundDialog.order?.refundableAmount || '0')" />
+						<div class="bind-help-text">留空或填满「可退金额」表示一次性退完剩余部分；可填小于可退金额的任意正数做部分退款。</div>
+					</div>
+					<div class="bind-form-row">
+						<label>备注（可选）</label>
+						<input class="company-input" v-model.trim="orderRefundDialog.reason" placeholder="将传给微信退款原因（在线）或留作记录" />
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn" @click="closeOrderRefundDialog">取消</button>
+					<button type="button" class="btn btn-primary" :disabled="orderRefundDialog.saving" @click="submitOrderRefund">{{ orderRefundDialog.saving ? '提交中...' : '确认退款' }}</button>
+				</div>
+			</div>
+		</div>
+		<div v-if="loggedIn && companyDialog.visible" class="modal-mask" @click.self="closeCompanyDialog">
+			<div class="bind-modal-box" @click.stop>
+				<div class="bind-modal-head">
+					<div class="bind-modal-title">{{ companyDialog.editingId ? '编辑公司' : '新增公司' }}</div>
+					<div class="bind-modal-subtitle">填写公司名称、绑定店铺和折扣</div>
+				</div>
+				<div class="bind-modal-body">
+					<div class="bind-form-row">
+						<label>公司名称</label>
+						<input class="company-input" v-model.trim="companyDialog.form.name" placeholder="请输入公司名称" />
+					</div>
+					<div class="bind-form-row">
+						<label>绑定店铺</label>
+						<select class="bind-store-select" v-model="companyDialog.form.storeId">
+							<option value="">不绑定店铺</option>
+							<option v-for="s in stores" :key="s.id" :value="String(s.id)">{{ s.name }}（{{ s.id }}）</option>
+						</select>
+					</div>
+					<div class="bind-form-row">
+						<label>公司折扣(%)</label>
+						<input class="company-input" type="number" min="1" max="100" step="0.01" v-model.number="companyDialog.form.discount" placeholder="100=原价，80=八折" />
+						<div class="company-form-tip">用户绑定该公司后，在公司绑定店铺下单按此折扣结算。</div>
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn" @click="closeCompanyDialog">取消</button>
+					<button type="button" class="btn btn-primary" :disabled="companyDialog.saving" @click="submitCompanyDialog">{{ companyDialog.saving ? '保存中...' : '确认保存' }}</button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<script>
+		const API = (window.location.origin || 'http://localhost:3000') + '/api'
+		const TOKEN_KEY = 'admin_token', USER_KEY = 'admin_user'
+		const fetchApi = async (url, opts = {}) => {
+			const token = localStorage.getItem(TOKEN_KEY)
+			const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}), ...opts.headers }
+			const res = await fetch(API + url, { ...opts, headers })
+			const data = await res.json()
+			if (data.code === 401) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); location.reload(); throw data }
+			return data.code === 0 ? data.data : Promise.reject(data)
+		}
+		Vue.createApp({
+			data: () => {
+				const d = new Date()
+				const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+				return { loggedIn: !!localStorage.getItem(TOKEN_KEY), adminUser: localStorage.getItem(USER_KEY) || '管理员', loginForm: { username: '', password: '' }, loginErr: '', view: 'home',
+				menus: [{ id: 'home', name: '主页', icon: '🏠' }, { id: 'store', name: '店铺管理', icon: '🏪' }, { id: 'category', name: '商品分类', icon: '📦' }, { id: 'goods', name: '商品管理', icon: '🛒' }, { id: 'rider', name: '骑手管理', icon: '🏍️' }, { id: 'order', name: '订单管理', icon: '📋' }, { id: 'consumption', name: '消费记录', icon: '🧾' }, { id: 'company', name: '公司入驻', icon: '🏢' }, { id: 'user', name: '用户管理', icon: '👥' }, { id: 'userResigned', name: '离职用户管理', icon: '📤' }, { id: 'settings', name: '系统设置', icon: '⚙️' }],
+				stores: [], storeFilter: { name: '' }, categories: [], goods: [], goodsPage: 1, goodsPageSize: 10, riders: [], orders: [], orderPage: 1, orderPageSize: 10, orderSelected: {}, orderFilter: { orderNo: '', userNo: '', realName: '', phone: '', companyName: '', storeId: '', startTime: '', endTime: '', status: '', payType: '', pickupType: '' }, consumptions: [], consumptionFilter: { userNo: '', realName: '', phone: '', companyName: '', storeId: '', startTime: '', endTime: '' }, consumptionPage: 1, consumptionPageSize: 10, consumptionTotal: 0, consumptionTotalAmount: '0.00',
+				users: [], userPage: 1, userPageSize: 10, userTotal: 0, userPageSummary: null, companies: [], companyFilter: { name: '', store: '' }, userFilter: { realName: '', phone: '', userNo: '', bindStoreId: '', companyId: '', resignedOnly: false }, settings: { banners: [], notices: [], merchant: { name: '', address: '', phone: '' }, adminList: [], showRider: true, showHomeShortcuts: true }, selectedStoreId: '', editingGoods: null, editingStore: null,
+				dashboardStoreId: '', dashboardYearMonth: ym, dashboardLoading: false, dashboardStats: null, _chartRevenue: null, _chartPay: null, _chartPickup: null,
+				rechargeAmountPresets: [10, 50, 100, 200, 500],
+				rechargeDialog: { visible: false, user: null, mode: 'recharge', amount: 100, validUntilLocal: '', balance: 0, realName: '', phone: '', employedStr: '1', initialEmployedStr: '1' },
+				rechargeHistoryDialog: { visible: false, user: null, rows: [], loading: false, summary: null },
+				bindStoreDialog: { visible: false, user: null, storeId: '', saving: false },
+				bindCompanyDialog: { visible: false, user: null, companyId: '', saving: false },
+				bindMerchantStoreDialog: { visible: false, user: null, storeId: '', saving: false },
+				companyDialog: { visible: false, editingId: '', saving: false, form: { name: '', storeId: '', discount: 100 } },
+				batchRechargeReport: { visible: false, okList: [], failList: [], okCount: 0, failCount: 0, total: 0 },
+				orderRefundDialog: { visible: false, order: null, amount: '', reason: '', saving: false }
+				}
+			},
+			watch: {
+				view(v, oldV) {
+					if (oldV === 'home') this.destroyDashboardCharts()
+					if (v === 'store') this.loadStores()
+					else if (v === 'home') { this.loadStores().then(() => this.loadDashboard()) }
+					else if (v === 'category') this.loadCategories()
+					else if (v === 'goods') this.loadGoods()
+					else if (v === 'rider') this.loadRiders()
+					else if (v === 'order') this.loadOrders()
+					else if (v === 'consumption') this.loadConsumptions()
+					else if (v === 'company') this.loadCompanies()
+					else if (v === 'user') { this.userFilter.resignedOnly = false; this.userPage = 1; this.loadUsers() }
+					else if (v === 'userResigned') { this.userFilter.resignedOnly = true; this.userPage = 1; this.loadUsers() }
+					else if (v === 'settings') this.loadSettings()
+					else if (v === 'goods-edit') { this.loadStores(); this.loadCategories() }
+				},
+				'editingGoods.storeId'() { if (this.view === 'goods-edit' && this.editingGoods?.storeId) this.loadCategories() }
+			},
+			mounted() {
+				if (this.loggedIn && this.view === 'category') this.loadCategories()
+				if (this.loggedIn && this.view === 'home') { this.loadStores().then(() => this.loadDashboard()) }
+			},
+			computed: {
+				minDatetimeLocal() {
+					return this.toDatetimeLocalValue(new Date())
+				},
+				rechargeAmountDisplay() {
+					const n = parseFloat(this.rechargeDialog.amount)
+					if (!Number.isFinite(n) || n <= 0) return '—'
+					return n % 1 === 0 ? String(n) : n.toFixed(2)
+				},
+				/** 公司入驻列表筛选（全量仍在 companies，供绑公司下拉等使用） */
+				filteredCompanies() {
+					let list = this.companies || []
+					const n = String(this.companyFilter?.name || '').trim()
+					const st = String(this.companyFilter?.store || '').trim()
+					if (n) list = list.filter(c => String(c.name || '').includes(n))
+					if (st) {
+						const stores = this.stores || []
+						list = list.filter(c => {
+							const shop = stores.find(s => String(s.id) === String(c.storeId))
+							const sn = shop?.name || ''
+							const sid = c.storeId != null && String(c.storeId).trim() !== '' ? String(c.storeId) : ''
+							return sn.includes(st) || sid.includes(st)
+						})
+					}
+					return list
+				},
+				/** 店铺管理列表按名称筛选（全量仍在 stores，供分类/商品等下拉使用） */
+				filteredStores() {
+					let list = this.stores || []
+					const n = String(this.storeFilter?.name || '').trim()
+					if (n) list = list.filter(s => String(s.name || '').includes(n))
+					return list
+				},
+				pagedOrders() {
+					const list = this.orders || []
+					const ps = Math.max(1, parseInt(this.orderPageSize, 10) || 10)
+					const p = Math.max(1, parseInt(this.orderPage, 10) || 1)
+					const start = (p - 1) * ps
+					return list.slice(start, start + ps)
+				},
+				orderListMaxPage() {
+					const ps = Math.max(1, parseInt(this.orderPageSize, 10) || 10)
+					const t = (this.orders || []).length
+					return Math.max(1, Math.ceil(t / ps))
+				},
+				pagedGoods() {
+					const list = this.goods || []
+					const ps = Math.max(1, parseInt(this.goodsPageSize, 10) || 10)
+					const p = Math.max(1, parseInt(this.goodsPage, 10) || 1)
+					const start = (p - 1) * ps
+					return list.slice(start, start + ps)
+				},
+				goodsListMaxPage() {
+					const ps = Math.max(1, parseInt(this.goodsPageSize, 10) || 10)
+					const t = (this.goods || []).length
+					return Math.max(1, Math.ceil(t / ps))
+				},
+				allOrdersSelected() {
+					const list = this.pagedOrders || []
+					return list.length > 0 && list.every((o) => this.orderSelected[o.id])
+				},
+				userListMaxPage() {
+					const ps = Math.max(1, parseInt(this.userPageSize, 10) || 10)
+					const t = Number(this.userTotal) || 0
+					return Math.max(1, Math.ceil(t / ps))
+				},
+				consumptionListMaxPage() {
+					const ps = Math.max(1, parseInt(this.consumptionPageSize, 10) || 10)
+					const t = Number(this.consumptionTotal) || 0
+					return Math.max(1, Math.ceil(t / ps))
+				}
+			},
+			methods: {
+				isPresetAmount(a) {
+					const n = parseFloat(this.rechargeDialog.amount)
+					return Number.isFinite(n) && Math.abs(n - a) < 1e-6
+				},
+				async doLogin() { this.loginErr = ''; if (!this.loginForm.username || !this.loginForm.password) { this.loginErr = '请输入账号和密码'; return }
+					try { const res = await fetch(API + '/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.loginForm) }); const data = await res.json()
+						if (data.code === 0) {
+							localStorage.setItem(TOKEN_KEY, data.data.token); localStorage.setItem(USER_KEY, data.data.username); this.loggedIn = true; this.adminUser = data.data.username
+							this.$nextTick(() => { if (this.view === 'home') this.loadStores().then(() => this.loadDashboard()) })
+						}
+						else this.loginErr = data.msg || '登录失败'
+					} catch (e) { this.loginErr = '网络错误' }
+				},
+				logout() { fetch(API + '/admin/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + localStorage.getItem(TOKEN_KEY) } }).catch(()=>{}); localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); this.loggedIn = false },
+				getCatName(id) { return this.categories.find(c => c.id == id)?.name || '-' },
+				resolveAdminImageUrl(raw) {
+					if (!raw) return ''
+					const s = String(raw).trim()
+					if (!s) return ''
+					if (/^data:image\//i.test(s)) return s
+					try {
+						const current = new URL(window.location.href)
+						// 相对路径：直接跟随当前站点
+						if (s.startsWith('/')) return current.origin + s
+						if (!/^https?:\/\//i.test(s)) return current.origin + '/' + s.replace(/^\/+/, '')
+
+						const u = new URL(s)
+						const isLocalHost = /^(localhost|127\.0\.0\.1)$/i.test(u.hostname)
+						// 上传接口偶发返回 localhost/127.0.0.1 时，改为当前访问域名，避免后台图片不显示
+						if (isLocalHost && !/^(localhost|127\.0\.0\.1)$/i.test(current.hostname)) {
+							return current.origin + u.pathname + (u.search || '')
+						}
+						// 同域但端口不一致（如库里是 :8081，后台走 443/80）时，优先使用当前页面端口预览
+						if (u.hostname === current.hostname && u.port !== current.port) {
+							return current.origin + u.pathname + (u.search || '')
+						}
+						// HTTPS 页面里优先用当前 origin 的同路径，避免 http 资源被浏览器拦截
+						if (current.protocol === 'https:' && u.protocol === 'http:') {
+							return current.origin + u.pathname + (u.search || '')
+						}
+						return s
+					} catch (e) {
+						return s
+					}
+				},
+				async checkDbStorage() {
+					try {
+						const d = await fetchApi('/admin/debug/db')
+						const lines = [
+							'storage: ' + d.storage + (d.storage === 'mysql' ? '（店铺会写入 MySQL）' : '（当前为 JSON 文件模式，Navicat 看不到保存）'),
+							'dbName: ' + d.dbName,
+							'dbHost: ' + d.dbHost,
+							'.env 文件存在: ' + d.envFileExists,
+							'进程工作目录 cwd: ' + d.processCwd,
+							'API 程序目录: ' + d.apiDir
+						]
+						if (d.sample) lines.push('首条店铺示例: ' + JSON.stringify(d.sample))
+						alert(lines.join('\n'))
+					} catch (e) {
+						alert(e.msg || e.message || '检测失败（请先登录管理后台再点）')
+					}
+				},
+				async loadStores() { this.stores = await fetchApi('/admin/store/list') || []; if (!this.selectedStoreId && this.stores.length) this.selectedStoreId = this.stores[0].id; return this.stores },
+				async loadCategories() { const sid = this.view==='goods-edit' ? (this.editingGoods?.storeId) : this.selectedStoreId; this.categories = sid ? (await fetchApi('/admin/category/list?storeId='+sid) || []) : [] },
+				addCat() { const name = prompt('分类名称'); if (name && this.selectedStoreId) fetchApi('/admin/category/save', { method: 'POST', body: JSON.stringify({ name, storeId: this.selectedStoreId }) }).then(() => this.loadCategories()) },
+				editCat(c) { const name = prompt('分类名称', c.name); if (name) fetchApi('/admin/category/save', { method: 'POST', body: JSON.stringify({ id: c.id, name, storeId: c.storeId||this.selectedStoreId }) }).then(() => this.loadCategories()) },
+				delCat(c) { if (confirm('确定删除？')) fetchApi('/admin/category/del', { method: 'POST', body: JSON.stringify({ id: c.id }) }).then(() => this.loadCategories()) },
+				async loadGoods() {
+					this.goods = this.selectedStoreId ? (await fetchApi('/admin/goods/list?storeId=' + encodeURIComponent(this.selectedStoreId)) || []) : []
+					this.goodsPage = 1
+				},
+				addGoods() { this.editingGoods = { storeId: this.selectedStoreId, categoryId: this.categories[0]?.id || 1, sales: 0, visible: true, showBuyButton: true }; this.view = 'goods-edit' },
+				editGoods(g) {
+					this.editingGoods = {
+						...g,
+						visible: !(g.visible === false || g.visible === 0 || g.visible === '0' || String(g.visible).toLowerCase() === 'false'),
+						showBuyButton: !(g.showBuyButton === false || g.showBuyButton === 0 || g.showBuyButton === '0' || String(g.showBuyButton).toLowerCase() === 'false')
+					}
+					this.view = 'goods-edit'
+				},
+				async saveGoods() { if (!this.editingGoods.storeId) { alert('请选择店铺'); return }; if (!this.editingGoods.name || !this.editingGoods.price) { alert('请填写名称和价格'); return }; await fetchApi('/admin/goods/save', { method: 'POST', body: JSON.stringify(this.editingGoods) }); this.view = 'goods'; this.loadGoods(); alert('保存成功') },
+				async delGoods(g) { if (!confirm('确定删除？')) return; await fetchApi('/admin/goods/del', { method: 'POST', body: JSON.stringify({ id: g.id }) }); this.loadGoods() },
+				async loadRiders() { this.riders = await fetchApi('/admin/rider/list') || [] },
+				destroyDashboardCharts() {
+					;['_chartRevenue', '_chartPay', '_chartPickup'].forEach((k) => {
+						const c = this[k]
+						if (c && typeof c.destroy === 'function') { try { c.destroy() } catch (e) {} }
+						this[k] = null
+					})
+				},
+				renderDashboardCharts() {
+					const Chart = window.Chart
+					if (!Chart || !this.dashboardStats) return
+					this.destroyDashboardCharts()
+					const st = this.dashboardStats
+					const days = st.byDay.map((d) => d.day + '日')
+					const rev = st.byDay.map((d) => d.revenue)
+					const el1 = document.getElementById('dashChartRevenue')
+					if (el1) {
+						this._chartRevenue = new Chart(el1, {
+							type: 'bar',
+							data: { labels: days, datasets: [{ label: '营业额(元)', data: rev, backgroundColor: 'rgba(64,158,255,0.72)', borderRadius: 4 }] },
+							options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } } }
+						})
+					}
+					const bp = st.byPayType
+					const payVals = [parseFloat(bp.balance) || 0, parseFloat(bp.online) || 0, parseFloat(bp.other) || 0]
+					const el2 = document.getElementById('dashChartPay')
+					if (el2 && payVals.reduce((a, b) => a + b, 0) > 0) {
+						this._chartPay = new Chart(el2, {
+							type: 'doughnut',
+							data: {
+								labels: ['余额支付', '在线支付', '其它'],
+								datasets: [{ data: payVals, backgroundColor: ['#67c23a', '#409eff', '#c0c4cc'] }]
+							},
+							options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+						})
+					}
+					const pk = st.byPickup
+					const pkVals = [pk.delivery || 0, pk.pickup || 0, pk.store_counter || 0, pk.other || 0]
+					const el3 = document.getElementById('dashChartPickup')
+					if (el3 && pkVals.reduce((a, b) => a + b, 0) > 0) {
+						this._chartPickup = new Chart(el3, {
+							type: 'pie',
+							data: {
+								labels: ['配送', '自提', '门店当面付', '其它'],
+								datasets: [{ data: pkVals, backgroundColor: ['#409eff', '#e6a23c', '#909399', '#dcdfe6'] }]
+							},
+							options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+						})
+					}
+				},
+				async loadDashboard() {
+					if (!this.loggedIn || this.view !== 'home') return
+					const ym = (this.dashboardYearMonth || '').trim()
+					const m = ym.match(/^(\d{4})-(\d{2})$/)
+					if (!m) { alert('请选择有效月份'); return }
+					const year = parseInt(m[1], 10)
+					const month = parseInt(m[2], 10)
+					this.dashboardLoading = true
+					this.destroyDashboardCharts()
+					try {
+						const q = new URLSearchParams({ year: String(year), month: String(month) })
+						if (this.dashboardStoreId) q.set('storeId', this.dashboardStoreId)
+						this.dashboardStats = await fetchApi('/admin/dashboard/stats?' + q.toString())
+						await this.$nextTick()
+						this.renderDashboardCharts()
+					} catch (e) {
+						this.dashboardStats = null
+						alert(e.msg || e.message || '加载统计失败')
+					} finally {
+						this.dashboardLoading = false
+					}
+				},
+				async approveRider(r) { await fetchApi('/admin/rider/approve', { method: 'POST', body: JSON.stringify({ id: r.id }) }); this.loadRiders() },
+				async rejectRider(r) { if (confirm('确定拒绝？')) { await fetchApi('/admin/rider/reject', { method: 'POST', body: JSON.stringify({ id: r.id }) }); this.loadRiders() } },
+				orderListQueryString() {
+					const q = new URLSearchParams()
+					const f = this.orderFilter || {}
+					if (f.orderNo) q.set('orderNo', String(f.orderNo).trim())
+					if (f.userNo) q.set('userNo', String(f.userNo).trim())
+					if (f.realName) q.set('realName', String(f.realName).trim())
+					if (f.phone) q.set('phone', String(f.phone).trim())
+					if (f.companyName) q.set('companyName', String(f.companyName).trim())
+					if (f.storeId) q.set('storeId', String(f.storeId).trim())
+					if (f.status) q.set('status', String(f.status).trim())
+					if (f.payType) q.set('payType', String(f.payType).trim())
+					if (f.pickupType) q.set('pickupType', String(f.pickupType).trim())
+					if (f.startTime) q.set('startTime', String(f.startTime).trim())
+					if (f.endTime) q.set('endTime', String(f.endTime).trim())
+					const s = q.toString()
+					return s ? '?' + s : ''
+				},
+				searchOrders() {
+					this.orderPage = 1
+					return this.loadOrders()
+				},
+				resetOrderFilter() {
+					this.orderFilter = { orderNo: '', userNo: '', realName: '', phone: '', companyName: '', storeId: '', startTime: '', endTime: '', status: '', payType: '', pickupType: '' }
+					this.orderPage = 1
+					return this.loadOrders()
+				},
+				async loadOrders() {
+					if (!this.stores.length) await this.loadStores()
+					if (!this.companies.length) await this.loadCompanies()
+					const res = await fetchApi('/admin/order/list' + this.orderListQueryString())
+					this.orders = res?.list || []
+					this.orderSelected = {}
+					this.orderPage = 1
+				},
+				searchConsumptions() {
+					this.consumptionPage = 1
+					return this.loadConsumptions()
+				},
+				consumptionExportQueryString() {
+					const q = new URLSearchParams()
+					const f = this.consumptionFilter || {}
+					if (f.userNo) q.set('userNo', String(f.userNo).trim())
+					if (f.realName) q.set('realName', String(f.realName).trim())
+					if (f.phone) q.set('phone', String(f.phone).trim())
+					if (f.companyName) q.set('companyName', String(f.companyName).trim())
+					if (f.storeId) q.set('storeId', String(f.storeId).trim())
+					if (f.startTime) q.set('startTime', String(f.startTime).trim())
+					if (f.endTime) q.set('endTime', String(f.endTime).trim())
+					const s = q.toString()
+					return s ? '?' + s : ''
+				},
+				async exportConsumptionsCsv() {
+					await this.adminDownloadBlob('/admin/consumption/export-csv' + this.consumptionExportQueryString(), 'consumption-records.csv')
+				},
+				async loadConsumptions() {
+					if (!this.stores.length) await this.loadStores()
+					if (!this.companies.length) await this.loadCompanies()
+					const q = new URLSearchParams()
+					const f = this.consumptionFilter || {}
+					if (f.userNo) q.set('userNo', String(f.userNo).trim())
+					if (f.realName) q.set('realName', String(f.realName).trim())
+					if (f.phone) q.set('phone', String(f.phone).trim())
+					if (f.companyName) q.set('companyName', String(f.companyName).trim())
+					if (f.storeId) q.set('storeId', String(f.storeId).trim())
+					if (f.startTime) q.set('startTime', String(f.startTime).trim())
+					if (f.endTime) q.set('endTime', String(f.endTime).trim())
+					q.set('page', String(this.consumptionPage || 1))
+					q.set('pageSize', String(this.consumptionPageSize || 10))
+					const res = await fetchApi('/admin/consumption/list?' + q.toString())
+					this.consumptions = res?.list || []
+					this.consumptionTotal = Number(res?.total != null ? res.total : res?.count) || 0
+					this.consumptionTotalAmount =
+						res?.totalAmount != null ? String(res.totalAmount) : res?.amount != null ? String(res.amount) : '0.00'
+					const maxP = this.consumptionListMaxPage
+					if (this.consumptionPage > maxP && this.consumptionTotal > 0) {
+						this.consumptionPage = maxP
+						return this.loadConsumptions()
+					}
+				},
+				openDatePicker(e) {
+					const el = e && e.target
+					if (!el) return
+					if (typeof el.showPicker === 'function') {
+						try { el.showPicker() } catch (_) {}
+					}
+				},
+				orderCanRefund(o) {
+					if (!o) return false
+					if (!['paid', 'delivering', 'done'].includes(o.status)) return false
+					const r = parseFloat(o.refundableAmount)
+					return Number.isFinite(r) && r >= 0.01
+				},
+				openOrderRefundDialog(o) {
+					this.orderRefundDialog = { visible: true, order: o, amount: String(o.refundableAmount != null ? o.refundableAmount : ''), reason: '', saving: false }
+				},
+				closeOrderRefundDialog() {
+					this.orderRefundDialog = { visible: false, order: null, amount: '', reason: '', saving: false }
+				},
+				async submitOrderRefund() {
+					const o = this.orderRefundDialog.order
+					if (!o) return
+					const raw = String(this.orderRefundDialog.amount || '').trim()
+					const body = { orderId: o.id }
+					const rs = String(this.orderRefundDialog.reason || '').trim()
+					if (rs) body.reason = rs
+					if (raw !== '') {
+						const n = parseFloat(raw)
+						if (!Number.isFinite(n) || n < 0.01) {
+							alert('请输入有效退款金额（≥0.01），或留空退全部可退余额')
+							return
+						}
+						body.amount = n
+					}
+					this.orderRefundDialog.saving = true
+					try {
+						await fetchApi('/admin/order/refund', { method: 'POST', body: JSON.stringify(body) })
+						alert('退款已提交')
+						this.closeOrderRefundDialog()
+						this.loadOrders()
+					} catch (e) {
+						alert((e && (e.message || e.msg)) || '退款失败')
+					} finally {
+						this.orderRefundDialog.saving = false
+					}
+				},
+				async confirmOrder(o) { await fetchApi('/admin/order/confirm', { method: 'POST', body: JSON.stringify({ orderId: o.id }) }); this.loadOrders() },
+				orderCsvEscapeCell(s) {
+					const t = String(s ?? '')
+					if (/[",\r\n]/.test(t)) return '"' + t.replace(/"/g, '""') + '"'
+					return t
+				},
+				exportOrdersCsv() {
+					const picked = (this.orders || []).filter((o) => this.orderSelected[o.id])
+					const list = picked.length ? picked : this.orders || []
+					if (!list.length) {
+						alert('暂无订单')
+						return
+					}
+					const esc = this.orderCsvEscapeCell
+					const header = ['订单号', '店铺', '会员编号', '姓名', '联系方式', '消费时间', '取餐', '状态', '骑手', '金额', '联系人', '电话', '地址', '商品明细']
+					const lines = [header.map(esc).join(',')]
+					for (const o of list) {
+						const addr = o.address || {}
+						const goodsLine = (o.goods || []).map((g) => (g.name || '') + 'x' + (g.num || 1)).join('；')
+						const pickupLabel = o.pickupType === 'pickup' ? '自提' : o.pickupType === 'store_counter' ? '门店' : '配送'
+						lines.push(
+							[
+								esc(o.orderNo),
+								esc(o.storeName),
+								esc(o.userNo),
+								esc(o.realName),
+								esc(o.phone),
+								esc(o.createTime || ''),
+								esc(pickupLabel),
+								esc(o.statusText || o.status),
+								esc(o.riderName),
+								esc(o.total),
+								esc(addr.contact),
+								esc(addr.phone),
+								esc(addr.address),
+								esc(goodsLine)
+							].join(',')
+						)
+					}
+					const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+					const a = document.createElement('a')
+					a.href = URL.createObjectURL(blob)
+					a.download = 'orders-export.csv'
+					a.click()
+					URL.revokeObjectURL(a.href)
+				},
+				orderPrintHtmlBlock(o) {
+					const m = o.storeName || this.settings.merchant?.name || '外卖'
+					const addr = o.address || {}
+					let html =
+						'<div style="page-break-inside:avoid;margin-bottom:28px"><h3>' +
+						m +
+						'</h3><p>订单号：' +
+						o.orderNo +
+						'</p><p>收货：' +
+						(addr.contact || '') +
+						' ' +
+						(addr.phone || '') +
+						'</p><p>' +
+						(addr.address || '') +
+						'</p><hr/>'
+					;(o.goods || []).forEach((g) => {
+						html += '<p>' + g.name + ' x' + (g.num || 1) + ' ¥' + ((g.price || 0) * (g.num || 1)).toFixed(2) + '</p>'
+					})
+					html += '<hr/><p><b>合计：¥' + (o.total || '0') + '</b></p></div>'
+					return html
+				},
+				openOrderPrintWindow(innerHtml) {
+					const w = window.open('', '_blank')
+					w.document.write('<div style="font-family:simsun;padding:20px">' + innerHtml + '</div>')
+					w.document.close()
+					w.focus()
+					setTimeout(() => {
+						w.print()
+						w.close()
+					}, 300)
+				},
+				printOrder(o) {
+					this.openOrderPrintWindow(this.orderPrintHtmlBlock(o))
+				},
+				setOrderSelected(id, checked) {
+					const next = { ...this.orderSelected }
+					if (checked) next[id] = true
+					else delete next[id]
+					this.orderSelected = next
+				},
+				toggleAllOrdersSelected(e) {
+					const checked = e.target.checked
+					const pageIds = (this.pagedOrders || []).map((o) => o.id)
+					if (!checked) {
+						const next = { ...this.orderSelected }
+						pageIds.forEach((id) => { delete next[id] })
+						this.orderSelected = next
+						return
+					}
+					const next = { ...this.orderSelected }
+					pageIds.forEach((id) => { next[id] = true })
+					this.orderSelected = next
+				},
+				batchPrintOrders() {
+					const list = (this.orders || []).filter((o) => this.orderSelected[o.id])
+					if (!list.length) {
+						alert('请先勾选要打印的订单')
+						return
+					}
+					this.openOrderPrintWindow(list.map((o) => this.orderPrintHtmlBlock(o)).join(''))
+				},
+				userListFilterParams() {
+					const q = new URLSearchParams()
+					const f = this.userFilter || {}
+					if (f.realName) q.set('realName', String(f.realName).trim())
+					if (f.phone) q.set('phone', String(f.phone).trim())
+					if (f.userNo) q.set('userNo', String(f.userNo).trim())
+					if (f.bindStoreId) q.set('bindStoreId', String(f.bindStoreId).trim())
+					if (f.companyId) q.set('companyId', String(f.companyId).trim())
+					if (f.resignedOnly) q.set('resignedOnly', '1')
+					return q
+				},
+				userListQueryString() {
+					const q = this.userListFilterParams()
+					q.set('page', String(this.userPage || 1))
+					q.set('pageSize', String(this.userPageSize || 10))
+					return '?' + q.toString()
+				},
+				userExportQueryString() {
+					const s = this.userListFilterParams().toString()
+					return s ? '?' + s : ''
+				},
+				searchUsers() {
+					this.userPage = 1
+					return this.loadUsers()
+				},
+				async loadUsers() {
+					await this.loadCompanies()
+					if (!this.stores.length) await this.loadStores()
+					const res = await fetchApi('/admin/user/list' + this.userListQueryString())
+					if (Array.isArray(res)) {
+						this.users = res
+						this.userTotal = res.length
+						this.userPageSummary = null
+					} else {
+						this.users = res?.list || []
+						this.userTotal = Number(res?.total) || 0
+						this.userPageSummary = res?.pageSummary != null ? res.pageSummary : null
+						const maxP = this.userListMaxPage
+						if (this.userPage > maxP && this.userTotal > 0) {
+							this.userPage = maxP
+							return this.loadUsers()
+						}
+					}
+				},
+				pickBatchCompanyCsv() { document.getElementById('batchCompanyCsv')?.click() },
+				pickBatchRechargeCsv() { document.getElementById('batchRechargeCsv')?.click() },
+				async adminDownloadBlob(pathAndQuery, filename) {
+					const token = localStorage.getItem(TOKEN_KEY)
+					const res = await fetch(API + pathAndQuery, { headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}) } })
+					if (res.status === 401) {
+						localStorage.removeItem(TOKEN_KEY)
+						localStorage.removeItem(USER_KEY)
+						location.reload()
+						return
+					}
+					if (!res.ok) {
+						try {
+							const j = await res.json()
+							alert(j.msg || '下载失败')
+						} catch (e) {
+							alert('下载失败')
+						}
+						return
+					}
+					const blob = await res.blob()
+					const url = URL.createObjectURL(blob)
+					const a = document.createElement('a')
+					a.href = url
+					a.download = filename
+					a.click()
+					URL.revokeObjectURL(url)
+				},
+				downloadImportTemplate(type) {
+					const t = type === 'recharge' ? 'recharge' : 'company'
+					const name = t === 'recharge' ? 'batch-recharge-template.csv' : 'batch-bind-company-template.csv'
+					this.adminDownloadBlob('/admin/user/import-template?type=' + encodeURIComponent(t), name)
+				},
+				async exportUsersCsv() {
+					await this.adminDownloadBlob('/admin/user/export-csv' + this.userExportQueryString(), 'users-export.csv')
+				},
+				async readCsvTextSmart(file) {
+					if (!file) throw new Error('未选择文件')
+					const ext = String((file.name || '').split('.').pop() || '').toLowerCase()
+					if (ext === 'xlsx' || ext === 'xls') {
+						throw new Error('请先另存为 CSV（逗号分隔）再导入，不能直接上传 xlsx/xls')
+					}
+					const buf = await file.arrayBuffer()
+					const bytes = new Uint8Array(buf)
+					if (bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
+						throw new Error('检测到 Excel 二进制文件，请先另存为 CSV（UTF-8）再导入')
+					}
+					const decode = (enc) => {
+						try {
+							return new TextDecoder(enc).decode(bytes)
+						} catch (e) {
+							return ''
+						}
+					}
+					const utf8 = decode('utf-8')
+					const badUtf8 = (utf8.match(/\uFFFD/g) || []).length
+					if (utf8 && badUtf8 <= 2) return utf8
+					const gb = decode('gb18030')
+					if (gb) return gb
+					return utf8 || ''
+				},
+				onBatchCompanyCsv(e) {
+					const input = e.target
+					const file = input.files && input.files[0]
+					if (!file) return
+					;(async () => {
+						try {
+							const csv = await this.readCsvTextSmart(file)
+							const ret = await fetchApi('/admin/user/batch-bind-company', { method: 'POST', body: JSON.stringify({ csv }) })
+							const fails = (ret.results || []).filter(r => !r.ok).slice(0, 8)
+							let extra = fails.length ? '\n示例失败：' + fails.map(r => (r.id || '') + ' ' + (r.err || '')).join('；') : ''
+							alert('批量绑公司完成：成功 ' + (ret.okCount || 0) + '，失败 ' + (ret.failCount || 0) + extra)
+							await this.loadUsers()
+						} catch (err) {
+							alert(err.msg || err.message || '导入失败')
+						} finally {
+							input.value = ''
+						}
+					})()
+				},
+				onBatchRechargeCsv(e) {
+					const input = e.target
+					const file = input.files && input.files[0]
+					if (!file) return
+					;(async () => {
+						try {
+							const csv = await this.readCsvTextSmart(file)
+							const ret = await fetchApi('/admin/user/batch-recharge', { method: 'POST', body: JSON.stringify({ csv }) })
+							const results = ret.results || []
+							const okList = results.filter((r) => r.ok)
+							const failList = results.filter((r) => !r.ok)
+							this.batchRechargeReport = {
+								visible: true,
+								okList,
+								failList,
+								okCount: ret.okCount != null ? ret.okCount : okList.length,
+								failCount: ret.failCount != null ? ret.failCount : failList.length,
+								total: results.length
+							}
+							await this.loadUsers()
+						} catch (err) {
+							alert(err.msg || err.message || '导入失败')
+						} finally {
+							input.value = ''
+						}
+					})()
+				},
+				closeBatchRechargeReport() {
+					this.batchRechargeReport.visible = false
+				},
+				formatBatchRechargeOkLine(r) {
+					const line = r.rowIndex != null ? '第' + r.rowIndex + '行 · ' : ''
+					const no = r.userNo || '—'
+					const nick = r.nickName ? '昵称「' + r.nickName + '」 · ' : ''
+					const amt = r.amount != null && Number.isFinite(Number(r.amount)) ? '充值 ¥' + Number(r.amount).toFixed(2) + ' · ' : ''
+					const bal = r.balance != null && Number.isFinite(Number(r.balance)) ? '余额 ¥' + Number(r.balance).toFixed(2) : '余额 —'
+					const vu = r.validUntil ? ' · 有效期至 ' + r.validUntil : ''
+					return line + '会员编号 ' + no + ' · ' + nick + amt + bal + vu
+				},
+				formatBatchRechargeFailLine(r) {
+					const line = r.rowIndex != null ? '第' + r.rowIndex + '行 · ' : ''
+					const no = r.userNo ? '会员编号 ' + r.userNo + ' · ' : ''
+					const nick = r.nickName ? '昵称「' + r.nickName + '」 · ' : ''
+					let who = ''
+					if (r.userNo || r.nickName) {
+						if (r.inputId != null && String(r.inputId) !== String(r.userNo || '')) {
+							who = 'CSV 会员编号列「' + r.inputId + '」'
+						}
+					} else {
+						who = 'CSV 会员编号（或 id 列）「' + (r.inputId || '—') + '」无法匹配到用户'
+					}
+					return line + no + nick + (who ? who + ' · ' : '') + '原因：' + (r.err || '未知')
+				},
+				clearStoreFilter() {
+					this.storeFilter = { name: '' }
+				},
+				clearCompanyFilter() {
+					this.companyFilter = { name: '', store: '' }
+				},
+				async loadCompanies() {
+					await this.loadStores()
+					this.companies = await fetchApi('/admin/company/list') || []
+				},
+				async addCompany() {
+					await this.loadStores()
+					this.companyDialog.editingId = ''
+					this.companyDialog.form = { name: '', storeId: '', discount: 100 }
+					this.companyDialog.saving = false
+					this.companyDialog.visible = true
+				},
+				async editCompany(c) {
+					await this.loadStores()
+					this.companyDialog.editingId = c.id ? String(c.id) : ''
+					this.companyDialog.form = {
+						name: c.name || '',
+						storeId: c.storeId ? String(c.storeId) : '',
+						discount: parseFloat(c.discount) || 100
+					}
+					this.companyDialog.saving = false
+					this.companyDialog.visible = true
+				},
+				async delCompany(c) {
+					if (!confirm('删除后将自动解绑该公司下的用户，确定删除？')) return
+					await fetchApi('/admin/company/del', { method: 'POST', body: JSON.stringify({ id: c.id }) })
+					await this.loadCompanies()
+					await this.loadUsers()
+				},
+				closeCompanyDialog() {
+					this.companyDialog.visible = false
+					this.companyDialog.editingId = ''
+					this.companyDialog.saving = false
+					this.companyDialog.form = { name: '', storeId: '', discount: 100 }
+				},
+				async submitCompanyDialog() {
+					const f = this.companyDialog.form || {}
+					const name = String(f.name || '').trim()
+					const discount = parseFloat(f.discount)
+					if (!name) {
+						alert('请输入公司名称')
+						return
+					}
+					if (!Number.isFinite(discount) || discount <= 0 || discount > 100) {
+						alert('折扣请输入 1~100')
+						return
+					}
+					this.companyDialog.saving = true
+					try {
+						await fetchApi('/admin/company/save', {
+							method: 'POST',
+							body: JSON.stringify({
+								id: this.companyDialog.editingId || undefined,
+								name,
+								storeId: f.storeId ? String(f.storeId) : null,
+								discount
+							})
+						})
+						await this.loadCompanies()
+						this.closeCompanyDialog()
+					} catch (e) {
+						alert(e.msg || '保存失败，请稍后重试')
+					} finally {
+						this.companyDialog.saving = false
+					}
+				},
+				async openBindStoreEditor(u) {
+					await this.loadStores()
+					if (!this.stores.length) {
+						alert('当前没有可绑定店铺，请先到“店铺管理”新增店铺。')
+						return
+					}
+					this.bindStoreDialog.user = u
+					this.bindStoreDialog.storeId = u.bindStoreId ? String(u.bindStoreId) : ''
+					this.bindStoreDialog.saving = false
+					this.bindStoreDialog.visible = true
+				},
+				closeBindStoreEditor() {
+					this.bindStoreDialog.visible = false
+					this.bindStoreDialog.user = null
+					this.bindStoreDialog.storeId = ''
+					this.bindStoreDialog.saving = false
+				},
+				async confirmBindStoreEditor() {
+					const u = this.bindStoreDialog.user
+					if (!u) return
+					const targetStoreId = this.bindStoreDialog.storeId ? String(this.bindStoreDialog.storeId) : null
+					this.bindStoreDialog.saving = true
+					try {
+						await fetchApi('/admin/user/bind-store', { method: 'POST', body: JSON.stringify({ userId: u.id, storeId: targetStoreId }) })
+						alert(targetStoreId ? '绑定店铺已保存' : '已取消绑定，用户将按原价结算')
+						await this.loadUsers()
+						this.closeBindStoreEditor()
+					} catch (e) {
+						alert(e.msg || '保存失败，请稍后重试')
+					} finally {
+						this.bindStoreDialog.saving = false
+					}
+				},
+				async openBindCompanyEditor(u) {
+					await this.loadCompanies()
+					this.bindCompanyDialog.user = u
+					this.bindCompanyDialog.companyId = u.companyId ? String(u.companyId) : ''
+					this.bindCompanyDialog.saving = false
+					this.bindCompanyDialog.visible = true
+				},
+				closeBindCompanyEditor() {
+					this.bindCompanyDialog.visible = false
+					this.bindCompanyDialog.user = null
+					this.bindCompanyDialog.companyId = ''
+					this.bindCompanyDialog.saving = false
+				},
+				async confirmBindCompanyEditor() {
+					const u = this.bindCompanyDialog.user
+					if (!u) return
+					const targetCompanyId = this.bindCompanyDialog.companyId ? String(this.bindCompanyDialog.companyId) : null
+					this.bindCompanyDialog.saving = true
+					try {
+						await fetchApi('/admin/user/bind-company', { method: 'POST', body: JSON.stringify({ userId: u.id, companyId: targetCompanyId }) })
+						alert(targetCompanyId ? '绑定公司已保存' : '已取消绑定，用户将按原价结算')
+						await this.loadUsers()
+						this.closeBindCompanyEditor()
+					} catch (e) {
+						alert(e.msg || '保存失败，请稍后重试')
+					} finally {
+						this.bindCompanyDialog.saving = false
+					}
+				},
+				async openBindMerchantStoreEditor(u) {
+					await this.loadStores()
+					if (!this.stores.length) {
+						alert('当前没有可选店铺，请先到「店铺管理」新增店铺。')
+						return
+					}
+					this.bindMerchantStoreDialog.user = u
+					this.bindMerchantStoreDialog.storeId = u.merchantVerifyStoreId ? String(u.merchantVerifyStoreId) : ''
+					this.bindMerchantStoreDialog.saving = false
+					this.bindMerchantStoreDialog.visible = true
+				},
+				closeBindMerchantStoreEditor() {
+					this.bindMerchantStoreDialog.visible = false
+					this.bindMerchantStoreDialog.user = null
+					this.bindMerchantStoreDialog.storeId = ''
+					this.bindMerchantStoreDialog.saving = false
+				},
+				async confirmBindMerchantStoreEditor() {
+					const u = this.bindMerchantStoreDialog.user
+					if (!u) return
+					const targetStoreId = this.bindMerchantStoreDialog.storeId ? String(this.bindMerchantStoreDialog.storeId) : null
+					this.bindMerchantStoreDialog.saving = true
+					try {
+						await fetchApi('/admin/user/bind-merchant-store', {
+							method: 'POST',
+							body: JSON.stringify({ userId: u.id, storeId: targetStoreId })
+						})
+						alert(targetStoreId ? '商户绑定已保存，用户重新打开小程序后即可核销该店订单' : '已取消商户绑定')
+						await this.loadUsers()
+						this.closeBindMerchantStoreEditor()
+					} catch (e) {
+						alert(e.msg || '保存失败，请稍后重试')
+					} finally {
+						this.bindMerchantStoreDialog.saving = false
+					}
+				},
+				async loadSettings() { const s = await fetchApi('/admin/settings') || {}; this.settings = { banners: s.banners || [], notices: Array.isArray(s.notices) ? s.notices : [], merchant: { name: '', address: '', phone: '', deliveryFee: 3, ...s.merchant }, adminList: (s.adminList&&s.adminList.length) ? s.adminList : [{ id: 'admin', password: 'admin123' }], showRider: s.showRider !== false, showHomeShortcuts: !(s.showHomeShortcuts === false || s.showHomeShortcuts === 0 || s.showHomeShortcuts === '0') } },
+				pad2(n) { return String(n).padStart(2, '0') },
+				toDatetimeLocalValue(d) {
+					const y = d.getFullYear(), m = this.pad2(d.getMonth() + 1), day = this.pad2(d.getDate())
+					const hh = this.pad2(d.getHours()), mm = this.pad2(d.getMinutes())
+					return `${y}-${m}-${day}T${hh}:${mm}`
+				},
+				datetimeLocalToApiString(s) {
+					if (!s || typeof s !== 'string') return ''
+					const t = s.indexOf('T')
+					if (t < 0) return ''
+					const date = s.slice(0, t), rest = s.slice(t + 1)
+					const [hh, mm] = rest.split(':')
+					if (!date || hh == null || mm == null) return ''
+					return `${date} ${hh}:${mm}:00`
+				},
+				openUserEditModal(u) {
+					this.rechargeDialog.user = u
+					this.rechargeDialog.mode = 'recharge'
+					this.rechargeDialog.amount = 100
+					this.rechargeDialog.balance = Number(u?.balance || 0)
+					this.rechargeDialog.realName = String(u?.realName || '').trim()
+					this.rechargeDialog.phone = String(u?.phone || '').trim()
+					const off = u && (u.resigned === 1 || u.resigned === true || String(u.employmentStatus || '') === '离职')
+					this.rechargeDialog.employedStr = off ? '0' : '1'
+					this.rechargeDialog.initialEmployedStr = this.rechargeDialog.employedStr
+					const d = new Date()
+					d.setFullYear(d.getFullYear() + 1)
+					d.setHours(23, 59, 0, 0)
+					this.rechargeDialog.validUntilLocal = this.toDatetimeLocalValue(d)
+					this.rechargeDialog.visible = true
+				},
+				onEmployedChange() {
+					if (this.rechargeDialog.employedStr === '0' && (this.rechargeDialog.mode === 'recharge' || this.rechargeDialog.mode === 'setBalance')) {
+						this.rechargeDialog.mode = 'contact'
+					}
+				},
+				closeUserEditModal() {
+					this.rechargeDialog.visible = false
+					this.rechargeDialog.user = null
+				},
+				async openRechargeHistory(u) {
+					if (!u || !u.id) return
+					this.rechargeHistoryDialog.user = u
+					this.rechargeHistoryDialog.rows = []
+					this.rechargeHistoryDialog.summary = null
+					this.rechargeHistoryDialog.loading = true
+					this.rechargeHistoryDialog.visible = true
+					try {
+						const data = await fetchApi('/admin/user/recharge/list?userId=' + encodeURIComponent(u.id))
+						if (Array.isArray(data)) {
+							this.rechargeHistoryDialog.rows = data
+							this.rechargeHistoryDialog.summary = null
+						} else {
+							this.rechargeHistoryDialog.rows = Array.isArray(data?.list) ? data.list : []
+							this.rechargeHistoryDialog.summary = data?.summary || null
+						}
+					} catch (e) {
+						alert(e.msg || e.message || '加载失败')
+						this.rechargeHistoryDialog.visible = false
+					} finally {
+						this.rechargeHistoryDialog.loading = false
+					}
+				},
+				financeMoney(n) {
+					const x = Number(n)
+					if (!Number.isFinite(x)) return '0.00'
+					return x.toFixed(2)
+				},
+				closeRechargeHistory() {
+					this.rechargeHistoryDialog.visible = false
+					this.rechargeHistoryDialog.user = null
+					this.rechargeHistoryDialog.rows = []
+					this.rechargeHistoryDialog.summary = null
+				},
+				async confirmUserEdit() {
+					const u = this.rechargeDialog.user
+					if (!u) return
+					try {
+						const empChanged = this.rechargeDialog.employedStr !== this.rechargeDialog.initialEmployedStr
+						if (empChanged) {
+							await fetchApi('/admin/user/set-status', { method: 'POST', body: JSON.stringify({ userId: u.id, resigned: this.rechargeDialog.employedStr === '0' }) })
+						}
+						const isOff = this.rechargeDialog.employedStr === '0'
+						if (this.rechargeDialog.mode === 'recharge') {
+							if (isOff) {
+								alert('已离职用户不可充值')
+							} else {
+								const amt = parseFloat(this.rechargeDialog.amount)
+								if (!amt || amt <= 0 || isNaN(amt)) { alert('请输入大于 0 的充值金额'); return }
+								const validUntil = this.datetimeLocalToApiString(this.rechargeDialog.validUntilLocal)
+								if (!validUntil) { alert('请选择有效截止时间'); return }
+								const ts = Date.parse(this.rechargeDialog.validUntilLocal)
+								if (!Number.isFinite(ts) || ts <= Date.now()) { alert('有效截止时间必须晚于当前时间'); return }
+								await fetchApi('/admin/user/recharge', { method: 'POST', body: JSON.stringify({ userId: u.id, amount: amt, validUntil }) })
+								alert('充值成功')
+							}
+						} else if (this.rechargeDialog.mode === 'setBalance') {
+							if (isOff) {
+								alert('已离职用户不可改余额')
+							} else {
+								const next = Number(this.rechargeDialog.balance)
+								if (!Number.isFinite(next) || next < 0) { alert('余额必须为大于等于0的数字'); return }
+								await fetchApi('/admin/user/set-balance', { method: 'POST', body: JSON.stringify({ userId: u.id, balance: next }) })
+								alert('余额已更新')
+							}
+						} else {
+							const realName = String(this.rechargeDialog.realName || '').trim()
+							const phone = String(this.rechargeDialog.phone || '').trim()
+							if (!realName && !phone) {
+								if (!empChanged) {
+									alert('姓名和手机号至少填写一个')
+									return
+								}
+							} else {
+								await fetchApi('/admin/user/set-contact', { method: 'POST', body: JSON.stringify({ userId: u.id, realName, phone }) })
+								alert('姓名和手机号已更新')
+							}
+						}
+						this.closeUserEditModal()
+						this.loadUsers()
+					} catch (e) { alert(e.msg || e.message || '保存失败') }
+				},
+				async saveSettings() { await fetchApi('/admin/settings/save', { method: 'POST', body: JSON.stringify(this.settings) }); alert('保存成功') },
+				async uploadImage(file) {
+					const base64 = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file) })
+					return fetchApi('/admin/upload', { method: 'POST', body: JSON.stringify({ base64 }) })
+				},
+				async onBannerSelect(e) { const f = e.target.files?.[0]; if (!f) return; try { const url = await this.uploadImage(f); (this.settings.banners = this.settings.banners || []).push(url); } catch (err) { alert('上传失败') } e.target.value = '' },
+				addNotice() {
+					(this.settings.notices = this.settings.notices || []).push({ image: '', title: '', content: '', enabled: true })
+				},
+				removeNotice(index) {
+					if (!Array.isArray(this.settings.notices)) return
+					this.settings.notices.splice(index, 1)
+				},
+				async onNoticeImageSelect(e, index) {
+					const f = e.target.files?.[0]
+					if (!f) return
+					try {
+						const url = await this.uploadImage(f)
+						if (!Array.isArray(this.settings.notices)) this.settings.notices = []
+						if (!this.settings.notices[index]) this.settings.notices[index] = { image: '', title: '', content: '', enabled: true }
+						this.settings.notices[index].image = url
+					} catch (err) {
+						alert('上传失败')
+					}
+					e.target.value = ''
+				},
+				async onGoodsImageSelect(e) { const f = e.target.files?.[0]; if (!f || !this.editingGoods) return; try { this.editingGoods.image = await this.uploadImage(f); } catch (err) { alert('上传失败') } e.target.value = '' },
+				/** 与后端一致：仅明确为假时视为关，null/未返回视为开（库内 NULL 等同默认全开） */
+				storePayEffectiveOn(v) {
+					if (v === false || v === 0 || v === '0' || v === 'false') return false
+					return true
+				},
+				storePayListText(s) {
+					const w = this.storePayEffectiveOn(s.payBalance)
+					const x = this.storePayEffectiveOn(s.payWechat)
+					const parts = []
+					if (w) parts.push('钱包')
+					if (x) parts.push('微信')
+					if (!parts.length) return '—'
+					const hint = (s.payBalance == null && s.payWechat == null) ? '（库内未写入，按默认全开）' : ''
+					return parts.join(' ') + hint
+				},
+				storePayToBool(v) {
+					if (v === false || v === 0 || v === '0' || v === 'false') return false
+					return true
+				},
+				toggleStorePay(key) {
+					if (!this.editingStore) return
+					const other = key === 'payBalance' ? 'payWechat' : 'payBalance'
+					if (this.editingStore[key] && !this.editingStore[other]) {
+						alert('至少需要保留一种支付方式')
+						return
+					}
+					this.editingStore[key] = !this.editingStore[key]
+				},
+				toggleEditingStoreVisible() {
+					if (!this.editingStore) return
+					const hidden = this.editingStore.visible === false || this.editingStore.visible === 0 || this.editingStore.visible === '0'
+					this.editingStore.visible = hidden
+				},
+				toggleEditingGoodsVisible() {
+					if (!this.editingGoods) return
+					const hidden = this.editingGoods.visible === false || this.editingGoods.visible === 0 || this.editingGoods.visible === '0'
+					this.editingGoods.visible = hidden
+				},
+				toggleEditingGoodsShowBuyButton() {
+					if (!this.editingGoods) return
+					const hidden = this.editingGoods.showBuyButton === false || this.editingGoods.showBuyButton === 0 || this.editingGoods.showBuyButton === '0'
+					this.editingGoods.showBuyButton = hidden
+				},
+				addStore() { this.editingStore = { name: '', address: '', phone: '', deliveryFee: 3, speakerSn: '', posDeviceSn: '', image: '', payBalance: true, payWechat: true, visible: true }; this.view = 'store-edit' },
+				editStore(s) {
+					const raw = { ...s }
+					this.editingStore = {
+						...raw,
+						visible: !(raw.visible === false || raw.visible === 0 || raw.visible === '0' || String(raw.visible).toLowerCase() === 'false'),
+						speakerSn: raw.speakerSn != null ? String(raw.speakerSn) : '',
+						posDeviceSn: raw.posDeviceSn != null ? String(raw.posDeviceSn) : '',
+						payBalance: this.storePayToBool(raw.payBalance),
+						payWechat: this.storePayToBool(raw.payWechat)
+					}
+					this.view = 'store-edit'
+				},
+				async saveStore() {
+					if (!this.editingStore.name) { alert('请填写店铺名称'); return }
+					if (!this.editingStore.payBalance && !this.editingStore.payWechat) { alert('至少需要开启一种支付方式'); return }
+					try {
+						const ret = await fetchApi('/admin/store/save', { method: 'POST', body: JSON.stringify(this.editingStore) })
+						this.view = 'store'
+						this.editingStore = null
+						await this.loadStores()
+						// 保存接口带回已规范化的店铺；若 list 仍返回 pay 为 null（旧网关/旧代码），用本条覆盖列表展示
+						if (ret && ret.store && ret.store.id) {
+							const i = this.stores.findIndex((x) => String(x.id) === String(ret.store.id))
+							if (i >= 0) this.stores[i] = { ...this.stores[i], ...ret.store }
+						}
+						if (ret && ret.storage === 'file') {
+							alert('已保存，但当前 Node 未连接 MySQL（数据写在服务器上的 data/store.json），用 Navicat 看数据库不会变化。\n\n请在项目目录配置 .env：DB_HOST、DB_NAME、DB_USER、DB_PASSWORD（与 Navicat 里一致），然后 pm2 restart 再试。')
+						} else {
+							alert('保存成功')
+						}
+					} catch (e) {
+						alert(e.msg || e.message || '保存失败')
+					}
+				},
+				delStore(s) { if (!confirm('删除店铺将同时删除其分类和商品，确定？')) return; fetchApi('/admin/store/del', { method: 'POST', body: JSON.stringify({ id: s.id }) }).then(() => { this.loadStores(); this.selectedStoreId = '' }) .catch(e => alert(e.msg || '删除失败')) },
+				async onStoreImageSelect(e) { const f = e.target.files?.[0]; if (!f || !this.editingStore) return; try { this.editingStore.image = await this.uploadImage(f); } catch (err) { alert('上传失败') } e.target.value = '' }
+			}
+		}).mount('#app')
+	</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+OpenClaw 相关帖子与视频汇总
+========================
+
+一、知乎帖子/页面（30个）
+---------------------
+1. https://zhuanlan.zhihu.com/p/2014373077723653595
+2. https://zhuanlan.zhihu.com/p/2014351352076183211
+3. https://zhuanlan.zhihu.com/p/2012104777878754874
+4. https://zhuanlan.zhihu.com/p/2012116959408453376
+5. https://zhuanlan.zhihu.com/p/2015809365416887309
+6. https://zhuanlan.zhihu.com/p/2009988023316682687
+7. https://zhuanlan.zhihu.com/p/2014653839001789292
+8. https://zhuanlan.zhihu.com/p/2015839293030027295
+9. https://zhuanlan.zhihu.com/p/2012926666519884815
+10. https://zhuanlan.zhihu.com/p/2012504261313963978
+11. https://zhuanlan.zhihu.com/p/2004622802037277782
+12. https://zhuanlan.zhihu.com/p/2018003779690219324
+13. https://zhuanlan.zhihu.com/p/2011059801233318266
+14. https://zhuanlan.zhihu.com/p/2012547982738858434
+15. https://zhuanlan.zhihu.com/p/2012899580765762072
+16. https://www.zhihu.com/question/2014352221450577015/answer/2015371738540697527
+17. https://www.zhihu.com/question/2014051332676347147/answer/2014375734144161769
+18. https://www.zhihu.com/question/2009611085918013365/answer/2012892919351240564
+19. https://www.zhihu.com/question/2012492934491108892/answer/2012904518103344459
+20. https://www.zhihu.com/question/2016286215310181714/answer/2018248824141935719
+21. https://www.zhihu.com/question/2014352221450577015
+22. https://www.zhihu.com/question/2014051332676347147
+23. https://www.zhihu.com/question/2009611085918013365
+24. https://www.zhihu.com/question/2012492934491108892
+25. https://www.zhihu.com/question/2016286215310181714
+26. https://www.zhihu.com/topic/1999063153082913027
+27. https://www.zhihu.com/topic/26878728
+28. https://www.zhihu.com/topic/28352669
+29. https://www.zhihu.com/search?type=content&q=OpenClaw
+30. https://www.zhihu.com/search?type=content&q=OpenClaw%20%E9%BE%99%E8%99%BE
+
+二、哔哩哔哩视频（30个）
+--------------------
+1. https://www.bilibili.com/video/BV1jEAaz3E6K/
+2. https://www.bilibili.com/video/BV15RQ2BXEMw/
+3. https://www.bilibili.com/video/BV1wENtzkEAq/
+4. https://www.bilibili.com/video/BV1HxQSBgEvC/
+5. https://www.bilibili.com/video/BV1adwQz9Eus/
+6. https://www.bilibili.com/video/BV1GcXHB2Emz/
+7. https://www.bilibili.com/video/BV1AcwczbEkN/
+8. https://www.bilibili.com/video/BV1NFQzB7ELQ/
+9. https://www.bilibili.com/video/BV1i6QBBcEW2/
+10. https://www.bilibili.com/video/BV1RxPQzcEQj/
+11. https://www.bilibili.com/video/BV1TpAZzeEiZ/
+12. https://www.bilibili.com/video/BV1GzwFzCEap/
+13. https://www.bilibili.com/video/BV1m4f2B4EwB/
+14. https://www.bilibili.com/video/BV14DwRzXECD/
+15. https://www.bilibili.com/video/BV1UsP1zqEWc/
+16. https://www.bilibili.com/video/BV1mYPSzmEkV/
+17. https://www.bilibili.com/video/BV1ZiNwzPEhP/
+18. https://www.bilibili.com/video/BV1BZXsBNE6C/
+19. https://www.bilibili.com/video/BV1NPwTzDEjJ/
+20. https://www.bilibili.com/video/BV1vPXxBcEpR/
+21. https://www.bilibili.com/video/BV1ZawVzREef/
+22. https://www.bilibili.com/video/BV1v5PfzQEbr/
+23. https://www.bilibili.com/video/BV11nQSBCE9z/
+24. https://www.bilibili.com/video/BV1v1XWBsEuB/
+25. https://www.bilibili.com/video/BV1CLwrz3EjY/
+26. https://www.bilibili.com/video/BV1ATwqzcE5S/
+27. https://www.bilibili.com/video/BV1cacCz5EYG/
+28. https://www.bilibili.com/video/BV1RhwrzFEjv/
+29. https://www.bilibili.com/video/BV1zRckzzEnf/
+30. https://www.bilibili.com/video/BV1VnAnzuE34/
+
+三、内容总结
+-----------
+1) 知乎帖子核心内容
+- OpenClaw常被定义为开源个人AI Agent/CLI Agent，关键词是 LLM + CLI + Skills。
+- 讨论重点集中在：为什么爆火、如何部署、如何接入IM（飞书/钉钉/微信）、企业能否落地。
+- 风险类话题占比高：Token成本失控、权限过高、默认公网暴露、技能供应链安全。
+
+2) B站视频核心内容
+- 以教程实操为主：安装部署、汉化、国内网络环境、模型配置、渠道接入。
+- 兼有风险提醒视频：账号权限、自动化误操作、费用与风控。
+- 内容形态更偏“跟着做”，强调短时间跑通和可复现步骤。
+
+3) 综合观察
+- 文字平台（知乎）偏“原理+观点+风险”；视频平台（B站）偏“操作+复现+踩坑”。
+- 两类内容结合后，基本覆盖“是什么、怎么装、怎么用、有什么代价和风险”全链路。

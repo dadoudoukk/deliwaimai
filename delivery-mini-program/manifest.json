@@ -1,0 +1,33 @@
+{
+    "name" : "外卖小程序",
+    "appid" : "__UNI__0EF6125",
+    "description" : "外卖点餐配送小程序",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    "transformPx" : false,
+    "app-plus" : {
+        "usingComponents" : true,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        }
+    },
+    "mp-weixin" : {
+        "appid" : "wx109cdcde877f53dc",
+        "setting" : {
+            "urlCheck" : false,
+            "es6" : true,
+            "minified" : true
+        },
+        "permission" : {
+            "scope.camera" : {
+                "desc" : "用于扫描顾客出示的自提取餐码"
+            }
+        }
+    },
+    "h5" : {
+        "template" : "index.html"
+    }
+}

@@ -1,0 +1,26 @@
+# --- 后端 (Python/Common) ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.env
+*.db
+*.sqlite3
+
+# --- 前端 (Node/Web) ---
+node_modules/
+dist/
+build/
+.DS_Store
+*.log
+
+# --- IDE/编辑器 ---
+.vscode/
+.idea/
+*.swp
+db
+
+*.png
+*.sql

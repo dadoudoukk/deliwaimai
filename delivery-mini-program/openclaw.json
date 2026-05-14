@@ -1,0 +1,98 @@
+{
+  "wizard": {
+    "lastRunAt": "2026-03-12T02:51:28.022Z",
+    "lastRunVersion": "2026.3.8",
+    "lastRunCommand": "onboard",
+    "lastRunMode": "local"
+  },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "dashscope": {
+        "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "apiKey": "sk-040295f3f07340ccb66eeb2fd41a8dae",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "qwen-plus",
+            "name": "Qwen Plus",
+            "reasoning": false,
+            "input": ["text"],
+            "compat": { "supportsDeveloperRole": false },
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+            "contextWindow": 128000,
+            "maxTokens": 4096
+          }
+        ]
+      },
+      "custom-api-ai-gitcode-com": {
+        "baseUrl": "https://api-ai.gitcode.com/v1",
+        "apiKey": "ng9rRyiHYqrjeTACvzkQHMmL",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "gitcode/Qwen/Qwen3.5-397B-A17B",
+            "name": "gitcode/Qwen/Qwen3.5-397B-A17B (Custom Provider)",
+            "reasoning": false,
+            "input": ["text"],
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+            "contextWindow": 16000,
+            "maxTokens": 4096
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "dashscope/qwen-plus"
+      },
+      "models": {
+        "dashscope/qwen-plus": { "alias": "qwen" },
+        "custom-api-ai-gitcode-com/gitcode/Qwen/Qwen3.5-397B-A17B": { "alias": "qwen-gitcode" }
+      },
+      "workspace": "C:\\Users\\Eternity\\.openclaw\\workspace"
+    }
+  },
+  "tools": {
+    "profile": "coding"
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true,
+    "ownerDisplay": "raw"
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "bind": "loopback",
+    "auth": {
+      "mode": "token",
+      "token": "42ff20f9f663ce6306ad823a4d1e573b1365175857cfef84"
+    },
+    "tailscale": {
+      "mode": "off",
+      "resetOnExit": false
+    },
+    "nodes": {
+      "denyCommands": [
+        "camera.snap",
+        "camera.clip",
+        "screen.record",
+        "contacts.add",
+        "calendar.add",
+        "reminders.add",
+        "sms.send"
+      ]
+    }
+  },
+  "meta": {
+    "lastTouchedVersion": "2026.3.8",
+    "lastTouchedAt": "2026-03-12T02:51:28.030Z"
+  }
+}

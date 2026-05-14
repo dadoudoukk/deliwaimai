@@ -1,0 +1,6 @@
+node_modules/
+.env
+certs/*.pem
+data/store.json
+uploads/
+# 若仓库在 bank/ 且用默认持久目录，上级目录为 ../data/delivery-uploads（可在 monorepo 根 .gitignore 增加 data/）
